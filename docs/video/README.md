@@ -21,6 +21,16 @@ Every value drawn comes from nEEG4speed itself. The EEG, HEP and cardiac-field n
 (shipped inside `nilearn`), reduced to its icosahedron-4 vertices. The cortex panel shows electrode
 values projected onto the brain for illustration; it is not a source reconstruction.
 
+## Square cut for LinkedIn
+
+`neeg4speed-square.mp4`: about 51 seconds, 1080×1080, 30 fps. It keeps only the main points:
+raw → clean EEG, heartbeats in 3-D, the scalp cardiac field lifted and removed, the cortex, time /
+CPU / memory side by side, accuracy, and the link. Source: `square.py`.
+
+```bash
+manim -r 1080,1080 --frame_rate 30 docs/video/square.py Square
+```
+
 ## Rebuild
 
 ```bash
