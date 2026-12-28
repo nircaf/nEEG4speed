@@ -18,6 +18,10 @@ NeuroKit2), **8× faster, with 3.4× less CPU time and half the memory.**
 ![Outputs](https://img.shields.io/badge/out-Parquet%20%C2%B7%20CSV%20%C2%B7%20SVG%20%C2%B7%20HTML-257de0)
 ![License](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-lightgrey)
 
+<a href="docs/video/neeg4speed-explainer.mp4"><img src="docs/img/explainer-teaser.gif" width="100%" alt="Animated excerpt of the explainer video: 40 heartbeat-locked EEG traces stacked in 3-D collapse into the heartbeat-evoked potential, then a scalp topography of the cardiac field rises into a 3-D landscape and flattens after cleaning."></a>
+
+<sub>▶ <b><a href="docs/video/neeg4speed-explainer.mp4">Watch the 110-second explainer</a></b>: cleaning, spectra, heartbeats in 3-D, topomaps, the cortex, and time, compute and memory against Python. Made with Manim (<a href="docs/video/">source</a>).</sub>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/headline-dark.png">
   <img src="docs/img/headline-light.png" width="100%" alt="Three big bar charts, Python against nEEG4speed over five benchmark workloads. Total time: 314 s against 39 s, 8.1 times faster. CPU time: 414 s against 121 s, 3.4 times less compute. Peak memory: 4.1 GiB against 2.0 GiB, 2 times less memory. Caption: 26 million output values compared, worst difference 1e-5 relative, every discrete decision identical.">
