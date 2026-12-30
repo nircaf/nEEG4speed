@@ -31,6 +31,28 @@ CPU / memory side by side, accuracy, and the link. Source: `square.py`.
 manim -r 1080,1080 --frame_rate 30 docs/video/square.py Square
 ```
 
+## 3-D film (Blender)
+
+`neeg4speed-film.mp4`: 30 seconds, 1920×1080, 24 fps, built and rendered in Blender (EEVEE with bloom,
+motion blur and depth of field). Source: `blender/film.py`.
+
+1. inside the brain: 70 neurons (somas, branching dendrites, axons) with action potentials racing along the axons
+2. pull out through a holographic fsaverage cortex; gold electrodes and glowing cables carry the signal out
+3. ten channels of the recording's own EEG morph from raw to clean
+4. two chips race the same job, Python stack against nEEG4speed: lit cores, data pulses on the board,
+   progress bars and timers on one shared time scale (39 s against 314 s)
+5. glass cards: 8.1× faster, 3.4× less CPU time, 2.0× less memory
+6. the name, the accuracy figure and the link
+
+```bash
+python3 docs/video/blender/prepare_assets.py               # -> blender/assets.json
+bash docs/video/blender/render_film.sh /tmp/film           # ~6 h on 4 CPU cores with no GPU; minutes with one
+```
+
+The chips are illustrative. The Python chip lights one core, with a second one flickering; the nEEG4speed
+chip lights all four. Measured CPU time divided by wall time is about 1.3 cores for the Python stack and
+3.1 for nEEG4speed, which still uses 3.4× less CPU time in total.
+
 ## Rebuild
 
 ```bash
