@@ -34,24 +34,27 @@ manim -r 1080,1080 --frame_rate 30 docs/video/square.py Square
 ## 3-D film (Blender)
 
 `neeg4speed-film.mp4`: 30 seconds, 1920×1080, 24 fps, built and rendered in Blender (EEVEE with bloom,
-motion blur and depth of field). Source: `blender/film.py`.
+soft shadows and depth of field). One idea per shot, each in its own part of the scene. All text and the
+timing read-out are drawn over the frames afterwards (`blender/film_overlay.py`), never inside the scene.
 
-1. inside the brain: 70 neurons (somas, branching dendrites, axons) with action potentials racing along the axons
-2. pull out through a holographic fsaverage cortex; gold electrodes and glowing cables carry the signal out
-3. ten channels of the recording's own EEG morph from raw to clean
-4. two chips race the same job, Python stack against nEEG4speed: lit cores, data pulses on the board,
-   progress bars and timers on one shared time scale (39 s against 314 s)
-5. glass cards: 8.1× faster, 3.4× less CPU time, 2.0× less memory
-6. the name, the accuracy figure and the link
+1. one neuron: dendrites, a myelinated axon and its terminals; an action potential runs down the axon
+2. a chain of neurons, each axon ending on the next cell body; the impulse hops from cell to cell
+3. the brain with its EEG electrodes
+4. the heart beating below the brain; each beat travels up to it (the ECG)
+5. an EEG cable and an ECG cable lead to a processor
+6. the Python stack runs the job (one core, slow data), its timer counting to 314 s
+7. nEEG4speed runs the same job on the same clock (all cores, fast data) and finishes at 39 s: 8.1× faster;
+   then 3.4× less CPU time and 2.0× less memory
+8. the name, the accuracy figure and the link
 
 ```bash
 python3 docs/video/blender/prepare_assets.py               # -> blender/assets.json
-bash docs/video/blender/render_film.sh /tmp/film           # ~6 h on 4 CPU cores with no GPU; minutes with one
+bash docs/video/blender/render_film.sh /tmp/film           # ~4 h on 4 CPU cores with no GPU; minutes with one
 ```
 
-The chips are illustrative. The Python chip lights one core, with a second one flickering; the nEEG4speed
-chip lights all four. Measured CPU time divided by wall time is about 1.3 cores for the Python stack and
-3.1 for nEEG4speed, which still uses 3.4× less CPU time in total.
+The processor is illustrative: Python lights one core, nEEG4speed all four. Measured CPU time divided by
+wall time is about 1.3 cores for the Python stack and 3.1 for nEEG4speed, which still uses 3.4× less CPU
+time in total.
 
 ## Rebuild
 

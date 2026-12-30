@@ -90,7 +90,6 @@ def race(size, n):
     for name, col, a, b, secs, y in rows:
         if n < a - 4:
             continue
-        frac = ease((n - a) / (b - a)) if b > a else 1.0
         frac = (n - a) / (b - a) if a <= n <= b else (0.0 if n < a else 1.0)
         done = n >= b
         # scale: the full bar is Python's 314 s, so nEEG4speed's bar ends at 39/314 of it
@@ -105,8 +104,8 @@ def race(size, n):
         items.append(((x1, y - round(38 * s)), f"{t:.0f} s" + ("  ✓" if done and name == "nEEG4speed" else ""), f_time, INK, "rs"))
     if n >= RS1 + 3:                                         # the speed-up, once both finished
         a = ease((n - RS1 - 3) / 8)
-        items.append(((int(x0 + (x1 - x0) * RS_S / PY_S) + round(30 * s), int(h * 0.88) + round(12 * s)),
-                      f"{PY_S / RS_S:.1f}× faster", font("Inter-Black.otf", round(44 * s)), YELLOW, "lm"))
+        items.append(((w // 2, int(h * 0.88) + round(58 * s)),
+                      f"{PY_S / RS_S:.1f}× faster", font("Inter-Black.otf", round(44 * s)), YELLOW, "mm"))
     return Image.alpha_composite(out, text_layer(size, items, 4))
 
 
