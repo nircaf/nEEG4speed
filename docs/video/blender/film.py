@@ -1,17 +1,19 @@
-"""nEEG4speed: a 30-second 3-D film, built and rendered in Blender (EEVEE, bloom, motion blur).
+"""nEEG4speed film: one neuron, a group, the brain, the heart, the computer: Python, then nEEG4speed.
 
-  0-6 s    inside the brain: a field of neurons, action potentials racing along the axons
-  6-11 s   pull out through the cortex (fsaverage pial surface, holographic shell, electrodes)
-  11-16 s  the signal leaves along glowing cables; the recording's own EEG morphs raw -> clean
-  16-22 s  two chips on a circuit board race the same job: Python stack vs nEEG4speed
-  22-26 s  8.1x faster, 3.4x less CPU, 2x less memory
-  26-30 s  name, accuracy, link
+30 s, 1920x1080, 24 fps, Blender EEVEE. Each shot has its own corner of the world, so nothing
+overlaps; all text and read-outs are drawn on top afterwards by film_overlay.py.
 
-    python docs/video/blender/prepare_assets.py            # -> assets.json (brain, EEG, benchmarks)
-    xvfb-run -a blender -b --python docs/video/blender/film.py -- OUT_DIR [first last]
+  1-108    one neuron: dendrites, myelinated axon, terminals; an impulse runs down the axon
+  109-216  a group: six neurons, each axon ending on the next cell; the impulse hops along the chain
+  217-312  the brain, its EEG electrodes pulsing
+  313-408  pull back: the heart beats below the brain, each beat travels up to it
+  409-456  the EEG and ECG cables lead to a chip
+  457-568  the Python stack runs the job: one core, slow data
+  569-640  nEEG4speed runs the same job: every core, fast data
+  641-720  title (overlay)
 
-Builds the scene, saves OUT_DIR/film.blend and renders OUT_DIR/f_####.png. Every number on screen
-comes from assets.json (nEEG4speed runs and bench/ results). Timers run on one shared time scale.
+    python docs/video/blender/prepare_assets.py
+    xvfb-run -a blender -b --python docs/video/blender/film.py -- OUT_DIR [first last | @f1,f2,...]
 """
 import json
 import math
@@ -24,43 +26,33 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 A = json.load(open(HERE / "assets.json"))
-FONTS = Path("/usr/share/fonts/opentype/inter")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(argv[0]) if argv else HERE / "out"
 OUT.mkdir(parents=True, exist_ok=True)
+PICK = [int(x) for x in argv[1][1:].split(",")] if len(argv) == 2 and argv[1].startswith("@") else None
 FIRST, LAST = (int(argv[1]), int(argv[2])) if len(argv) >= 3 else (1, 720)
-PICK = [int(x) for x in argv[1][1:].split(",")] if len(argv) == 2 and argv[1].startswith("@") else None   # preview: @40,200,...
-rng = random.Random(7)
+rng = random.Random(3)
 
 BLUE = (0.345, 0.769, 0.867)
 ORANGE = (0.957, 0.447, 0.188)
-YELLOW = (1.0, 0.847, 0.4)
-INK = (0.93, 0.93, 0.95)
-GREY = (0.6, 0.62, 0.66)
-VIOLET = (0.55, 0.45, 1.0)
+VIOLET = (0.62, 0.55, 1.0)
+RED = (0.85, 0.12, 0.16)
 
 
 def lin(c):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
 
 
-# ============================================================================ scene
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
-S.frame_start, S.frame_end = 1, 720
-S.render.fps = 24
+S.frame_start, S.frame_end, S.render.fps = 1, 720, 24
 S.render.engine = "BLENDER_EEVEE"
 E = S.eevee
 E.taa_render_samples = 24
-E.use_bloom = True
-E.bloom_threshold = 0.9
-E.bloom_intensity = 0.06
-E.bloom_radius = 6.0
+E.use_bloom, E.bloom_threshold, E.bloom_intensity, E.bloom_radius = True, 0.9, 0.05, 5.0
 E.use_gtao = True
 E.use_ssr = True
 E.use_soft_shadows = True
-E.use_motion_blur = True
-E.motion_blur_shutter = 0.5
 S.render.resolution_x, S.render.resolution_y = 1920, 1080
 S.render.image_settings.file_format = "PNG"
 S.view_settings.view_transform = "AgX"
@@ -68,16 +60,15 @@ S.view_settings.look = "AgX - Medium High Contrast"
 W = bpy.data.worlds.new("W")
 S.world = W
 W.use_nodes = True
-W.node_tree.nodes["Background"].inputs["Color"].default_value = lin((0.012, 0.016, 0.03))
-W.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+W.node_tree.nodes["Background"].inputs["Color"].default_value = lin((0.01, 0.013, 0.024))
 
 
-def link(ob):
-    S.collection.objects.link(ob)
-    return ob
+def link(o):
+    S.collection.objects.link(o)
+    return o
 
 
-def mat(name, color, rough=0.4, metal=0.0, emit=None, strength=0.0, alpha=1.0, coat=0.0):
+def mat(name, color, rough=0.4, metal=0.0, emit=None, strength=0.0, sss=0.0, coat=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     p = m.node_tree.nodes["Principled BSDF"]
@@ -85,121 +76,30 @@ def mat(name, color, rough=0.4, metal=0.0, emit=None, strength=0.0, alpha=1.0, c
     p.inputs["Roughness"].default_value = rough
     p.inputs["Metallic"].default_value = metal
     p.inputs["Coat Weight"].default_value = coat
+    p.inputs["Subsurface Weight"].default_value = sss
     if emit is not None:
         p.inputs["Emission Color"].default_value = lin(emit)
         p.inputs["Emission Strength"].default_value = strength
-    if alpha < 1:
-        p.inputs["Alpha"].default_value = alpha
-        m.blend_method = "HASHED"
-        m.shadow_method = "NONE"
-    return m
+    return m, p
 
 
 def glow(name, color, strength):
-    """Pure emission; returns the material and its strength socket for keyframing."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
-    o = nt.nodes.new("ShaderNodeOutputMaterial")
     e = nt.nodes.new("ShaderNodeEmission")
     e.inputs["Color"].default_value = lin(color)
     e.inputs["Strength"].default_value = strength
-    nt.links.new(e.outputs[0], o.inputs[0])
+    nt.links.new(e.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
     return m, e.inputs["Strength"]
 
 
-def flow(name, color, strength, scale=3.0, speed=0.0, frames=(1, 720)):
-    """Emission in travelling bands along +x: data moving along cables and traces."""
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.clear()
-    o = nt.nodes.new("ShaderNodeOutputMaterial")
-    e = nt.nodes.new("ShaderNodeEmission")
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    mp = nt.nodes.new("ShaderNodeMapping")
-    wv = nt.nodes.new("ShaderNodeTexWave")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    wv.bands_direction = "X"
-    wv.inputs["Scale"].default_value = scale
-    wv.inputs["Distortion"].default_value = 0.0
-    ramp.color_ramp.elements[0].position = 0.55
-    ramp.color_ramp.elements[0].color = (0.04, 0.04, 0.04, 1)
-    ramp.color_ramp.elements[1].position = 0.9
-    ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
-    mul = nt.nodes.new("ShaderNodeMath")
-    mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = strength
-    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-    nt.links.new(mp.outputs["Vector"], wv.inputs["Vector"])
-    nt.links.new(wv.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], mul.inputs[0])
-    nt.links.new(mul.outputs[0], e.inputs["Strength"])
-    e.inputs["Color"].default_value = lin(color)
-    nt.links.new(e.outputs[0], o.inputs[0])
-    loc = mp.inputs["Location"]
-    loc.default_value[0] = 0.0
-    loc.keyframe_insert("default_value", index=0, frame=frames[0])
-    loc.default_value[0] = -speed * (frames[1] - frames[0]) / 24.0
-    loc.keyframe_insert("default_value", index=0, frame=frames[1])
-    for fc in nt.animation_data.action.fcurves:
-        for k in fc.keyframe_points:
-            k.interpolation = "LINEAR"
-    return m
-
-
-def ease(ob):
-    if ob.animation_data and ob.animation_data.action:
-        for fc in ob.animation_data.action.fcurves:
-            for k in fc.keyframe_points:
-                k.interpolation = "BEZIER"
-                k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
-
-
-def pop(ob, f_in, f_out=None, s=1.0, dur=10):
-    for f, v in ((f_in - 1, 0.0), (f_in + dur, s)) + (((f_out, s), (f_out + 8, 0.0)) if f_out else ()):
-        ob.scale = (v, v, v)
-        ob.keyframe_insert("scale", frame=f)
-    for fc in ob.animation_data.action.fcurves:
-        if fc.data_path == "scale":
-            for k in fc.keyframe_points:
-                k.interpolation = "BACK" if k.co[1] > 0 and int(k.co[0]) == f_in + dur else "BEZIER"
-
-
-_fonts = {}
-
-
-def text(body, size, material, weight="Bold", extrude=0.02, align="CENTER", loc=(0, 0, 0), rot=(math.radians(90), 0, 0)):
-    if weight not in _fonts:
-        _fonts[weight] = bpy.data.fonts.load(str(FONTS / f"Inter-{weight}.otf"))
-    cu = bpy.data.curves.new("t", "FONT")
-    cu.body, cu.font, cu.size = body, _fonts[weight], size
-    cu.extrude, cu.bevel_depth, cu.bevel_resolution = extrude, extrude * 0.3, 2
-    cu.align_x, cu.align_y = align, "CENTER"
-    ob = link(bpy.data.objects.new("t_" + body[:16], cu))
-    ob.data.materials.append(material)
-    ob.location, ob.rotation_euler = loc, rot
-    return ob
-
-
-def tube(points, radius, material, name="tube", taper=False, res=6):
-    cu = bpy.data.curves.new(name, "CURVE")
-    cu.dimensions = "3D"
-    cu.bevel_depth = radius
-    cu.bevel_resolution = 2
-    cu.resolution_u = res
-    sp = cu.splines.new("BEZIER")
-    sp.bezier_points.add(len(points) - 1)
-    for bp, p in zip(sp.bezier_points, points):
-        bp.co = p
-        bp.handle_left_type = bp.handle_right_type = "AUTO"
-    if taper:
-        for i, bp in enumerate(sp.bezier_points):
-            bp.radius = 1.0 - 0.85 * i / max(len(points) - 1, 1)
-    ob = link(bpy.data.objects.new(name, cu))
-    ob.data.materials.append(material)
-    return ob
+def keys(socket, pairs, interp="BEZIER"):
+    """Keyframe a socket's default_value through (frame, value) pairs."""
+    for f, v in pairs:
+        socket.default_value = v
+        socket.keyframe_insert("default_value", frame=f)
 
 
 def area(name, loc, at, size, energy, color=(1, 0.97, 0.92)):
@@ -208,434 +108,381 @@ def area(name, loc, at, size, energy, color=(1, 0.97, 0.92)):
     o = link(bpy.data.objects.new(name, d))
     o.location = loc
     o.rotation_euler = (Vector(at) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+
+
+def bezier_pts(ctrl, n):
+    """Points on a cubic Bezier through four control points."""
+    p0, p1, p2, p3 = [Vector(c) for c in ctrl]
+    out = []
+    for i in range(n):
+        t = i / (n - 1)
+        out.append((1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3)
+    return out
+
+
+def tube(points, radius, material, taper=(1.0, 1.0), name="tube", path=False):
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth, cu.bevel_resolution = radius, 3
+    cu.use_path = path
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(points) - 1)
+    for i, (pt, q) in enumerate(zip(sp.points, points)):
+        pt.co = (q.x, q.y, q.z, 1.0)
+        pt.radius = taper[0] + (taper[1] - taper[0]) * i / max(len(points) - 1, 1)
+    o = link(bpy.data.objects.new(name, cu))
+    o.data.materials.append(material)
     return o
 
 
+def sphere(loc, r, material, sub=3, name="sphere"):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=loc)
+    o = bpy.context.object
+    o.name = name
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(material)
+    return o
+
+
+def rand_dir():
+    return Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+
+
+# ============================================================================ neurons
+m_cell, _ = mat("cell", (0.55, 0.5, 0.95), rough=0.35, emit=VIOLET, strength=0.35, sss=0.2, coat=0.3)
+m_myelin, _ = mat("myelin", (0.85, 0.85, 0.95), rough=0.3, coat=0.5)
+m_pulse, _ = glow("pulse", (0.8, 0.95, 1.0), 60.0)
+
+
+def dendrite(p, d, length, radius, depth, avoid=None):
+    pts = [p.copy()]
+    q, dd = p.copy(), d.copy()
+    for _ in range(6):
+        dd = (dd + 0.25 * rand_dir()).normalized()
+        q = q + dd * length / 6
+        pts.append(q.copy())
+    tube(pts, radius, m_cell, (1.0, 0.55), "dend")
+    if depth > 0:
+        for s in (-1, 1):
+            nd = (dd + s * 0.7 * dd.orthogonal().normalized() + 0.3 * rand_dir()).normalized()
+            if avoid is not None and nd.dot(avoid) > 0.55:
+                nd = (nd - avoid).normalized()
+            dendrite(q, nd, length * 0.65, radius * 0.55, depth - 1, avoid)
+
+
+def neuron(center, axon_end, r=0.12, avoid_in=None, flash_frames=(), name="n"):
+    """Soma, dendrites, a myelinated axon from the soma to axon_end, and terminal boutons there.
+    Returns the axon curve (a path) and the soma's emission socket."""
+    center, axon_end = Vector(center), Vector(axon_end)
+    out_dir = (axon_end - center).normalized()
+    m_soma, p_soma = mat("soma_" + name, (0.62, 0.56, 1.0), rough=0.3, emit=VIOLET, strength=0.8, sss=0.3, coat=0.4)
+    soma = sphere(center, r, m_soma, 4, "soma")
+    soma.scale = (1.0, 1.1, 0.9)
+    for k in range(7):                                   # primary dendrites, away from the axon
+        d = rand_dir()
+        if d.dot(out_dir) > 0.2:
+            d = (d - 1.2 * out_dir).normalized()
+        dendrite(center + d * r * 0.9, d, 0.42, 0.028, 2, avoid_in)
+    side = out_dir.orthogonal().normalized()
+    L = (axon_end - center).length
+    ctrl = [center + out_dir * r, center + out_dir * L * 0.33 + side * L * 0.12,
+            center + out_dir * L * 0.66 - side * L * 0.12, axon_end - out_dir * 0.18]
+    pts = bezier_pts(ctrl, 70)
+    axon = tube(pts, 0.012, m_cell, (1.0, 0.8), "axon", path=True)
+    for i in range(8, 62, 7):                            # myelin sheaths with nodes of Ranvier between them
+        a, b = pts[i], pts[i + 5]
+        mid, ax = (a + b) / 2, (b - a)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.03, depth=ax.length, location=mid)
+        cyl = bpy.context.object
+        cyl.rotation_euler = ax.to_track_quat("Z", "Y").to_euler()
+        bv = cyl.modifiers.new("b", "BEVEL")
+        bv.width, bv.segments = 0.012, 4
+        bpy.ops.object.shade_smooth()
+        cyl.data.materials.append(m_myelin)
+    tip = pts[-1]
+    for k in range(3):                                   # terminal branches ending in boutons on the target
+        e = axon_end + (rand_dir() * 0.07)
+        tube([tip, tip.lerp(e, 0.5) + rand_dir() * 0.02, e], 0.008, m_cell, (1, 0.7), "term")
+        sphere(e, 0.03, m_soma, 2, "bouton")
+    if flash_frames:
+        for f in flash_frames:                           # the soma lights up when it fires
+            keys(p_soma.inputs["Emission Strength"], [(f - 2, 0.8), (f + 2, 9.0), (f + 14, 0.8)])
+    return axon
+
+
+def spike(axon, f0, dur):
+    """An action potential: a bright bead running down the axon from f0 for dur frames."""
+    s = sphere((0, 0, 0), 0.045, m_pulse, 2, "spike")
+    fp = s.constraints.new("FOLLOW_PATH")
+    fp.target, fp.use_fixed_location = axon, True
+    s.scale = (0, 0, 0)
+    s.keyframe_insert("scale", frame=f0 - 1)
+    s.scale = (1, 1, 1)
+    s.keyframe_insert("scale", frame=f0)
+    s.keyframe_insert("scale", frame=f0 + dur)
+    s.scale = (0, 0, 0)
+    s.keyframe_insert("scale", frame=f0 + dur + 1)
+    fp.offset_factor = 0.0
+    fp.keyframe_insert("offset_factor", frame=f0)
+    fp.offset_factor = 1.0
+    fp.keyframe_insert("offset_factor", frame=f0 + dur)
+    for fc in s.animation_data.action.fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR" if fc.data_path.endswith("offset_factor") else "CONSTANT"
+
+
+# ---- shot 1: one neuron (around the origin)
+N1 = Vector((0, 0, 0))
+ax1 = neuron(N1, N1 + Vector((2.6, 0.4, -0.3)), 0.14, flash_frames=(18, 66), name="one")
+spike(ax1, 22, 30)
+spike(ax1, 70, 30)
+area("k1", (1.5, -4.0, 3.0), (1.0, 0, 0), 4.0, 600)
+area("r1", (0.0, 3.5, 1.5), (1.0, 0, 0), 4.0, 400, (0.6, 0.7, 1.0))
+
+# ---- shot 2: a group of six, each axon ending on the next soma (around x = 40)
+G = Vector((40, 0, 0))
+somas = [G + Vector((-3.2 + 1.3 * i, 0.5 * math.sin(i * 1.3), 0.6 * math.cos(i * 1.1))) for i in range(7)]
+HOP = 14                                                 # frames for the impulse to cross one axon
+for i in range(6):
+    a, b = somas[i], somas[i + 1]
+    target = b - (b - a).normalized() * 0.15             # boutons sit on the next cell body
+    t_fire = 120 + i * (HOP + 2)
+    ax = neuron(a, target, 0.12, avoid_in=None if i == 0 else (somas[i - 1] - a).normalized(),
+                flash_frames=(t_fire,), name=f"g{i}")
+    spike(ax, t_fire + 2, HOP)
+last = somas[6]                                          # the seventh cell receives the chain's output
+m_soma_last, p_last = mat("soma_last", (0.62, 0.56, 1.0), rough=0.3, emit=VIOLET, strength=0.8, sss=0.3)
+sphere(last, 0.12, m_soma_last, 4, "soma")
+for k in range(6):
+    d = rand_dir()
+    if d.dot((somas[5] - last).normalized()) > 0.3:
+        d = -d
+    dendrite(last + d * 0.11, d, 0.42, 0.028, 2)
+keys(p_last.inputs["Emission Strength"], [(120 + 6 * (HOP + 2) - 2, 0.8), (120 + 6 * (HOP + 2) + 2, 9.0), (120 + 6 * (HOP + 2) + 16, 0.8)])
+area("k2", (40, -6.0, 4.0), (40, 0, 0), 6.0, 900)
+area("r2", (40, 5.0, 2.0), (40, 0, 0), 6.0, 500, (0.6, 0.7, 1.0))
+
+# ============================================================================ brain and heart (around x = 80)
+B = Vector((80, 0, 2.5))
+SC = 3.2
+me = bpy.data.meshes.new("cortex")
+me.from_pydata([tuple(SC * x for x in v) for v in A["brain_v"]], [], [tuple(f) for f in A["brain_f"]])
+for p in me.polygons:
+    p.use_smooth = True
+brain = link(bpy.data.objects.new("cortex", me))
+brain.location = B
+brain.modifiers.new("sub", "SUBSURF").render_levels = 1
+m_brain, p_brain = mat("brain", (0.78, 0.66, 0.72), rough=0.45, emit=(0.6, 0.55, 1.0), strength=0.15, sss=0.25, coat=0.4)
+brain.data.materials.append(m_brain)
+brain.rotation_euler = (0, 0, math.radians(-20))
+brain.keyframe_insert("rotation_euler", frame=217)
+brain.rotation_euler = (0, 0, math.radians(25))
+brain.keyframe_insert("rotation_euler", frame=420)
+verts = [Vector(v) * SC for v in A["brain_v"]]
+m_gold, _ = mat("gold", (1.0, 0.78, 0.36), rough=0.2, metal=1.0)
+for k, e in enumerate(A["elec"]):                        # electrodes ride with the brain and pulse in turn
+    d = Vector(e).normalized()
+    r = max(verts, key=lambda v: v.normalized().dot(d)).length + 0.05
+    m_e, s_e = glow(f"elec{k}", BLUE, 0.0)
+    el = sphere(B + d * r, 0.09, m_e, 2, "elec")
+    el.parent = brain
+    el.location = d * r
+    t0 = 235 + (k * 7) % 50
+    keys(s_e, [(217, 0.5), (t0, 0.5), (t0 + 4, 25.0), (t0 + 16, 3.0)])
+area("kb", (84, -9, 9), B, 7.0, 2600)
+area("rb", (74, 7, 6), B, 7.0, 1600, (0.6, 0.7, 1.0))
+
+# heart: two lobes and a tapering point from metaballs, then vessels on top; beats at 75 per minute
+H = Vector((80, 0, -3.6))
+mb = bpy.data.metaballs.new("heart")
+mb.resolution = 0.04
+mb.render_resolution = 0.03
+for loc, rad, stiff in (((-0.45, 0, 0.35), 0.95, 2.0), ((0.45, 0, 0.35), 0.95, 2.0), ((0, 0, -0.55), 0.8, 2.0), ((0, 0, -1.15), 0.35, 2.0)):
+    el = mb.elements.new()
+    el.co, el.radius, el.stiffness = loc, rad, stiff
+heart = link(bpy.data.objects.new("heart", mb))
+heart.location = H
+heart.scale = (1.25, 1.25, 1.25)
+m_heart, p_heart = mat("heart", (0.62, 0.06, 0.09), rough=0.28, emit=RED, strength=0.2, sss=0.35, coat=0.8)
+mb.materials.append(m_heart)
+m_vessel, _ = mat("vessel", (0.7, 0.08, 0.12), rough=0.3, sss=0.3, coat=0.6)
+for ctrl in (((0.1, 0, 0.8), (0.2, 0, 1.6), (0.9, 0, 1.9), (1.0, 0, 1.2)),
+             ((-0.35, 0.1, 0.8), (-0.5, 0.1, 1.5), (-0.4, 0.1, 1.9), (-0.3, 0.1, 2.1))):
+    tube([H + p for p in bezier_pts(ctrl, 24)], 0.16, m_vessel, (1.0, 0.85), "vessel")
+BEAT = 19                                                # 24 fps * 60 / 75
+for f in range(300, 470, BEAT):
+    for df, s_ in ((0, 1.0), (3, 0.9), (7, 1.03), (11, 1.0)):
+        heart.scale = (1.25 * s_,) * 3
+        heart.keyframe_insert("scale", frame=f + df)
+    keys(p_heart.inputs["Emission Strength"], [(f, 0.2), (f + 3, 2.5), (f + 10, 0.2)])
+# each beat runs up a vessel to the brain
+up = bezier_pts([H + Vector((-0.3, 0.1, 2.1)), H + Vector((-0.6, 0.6, 3.5)), B + Vector((0.4, 0.5, -3.6)), B + Vector((0.2, 0.2, -1.6))], 50)
+m_line, _ = mat("heartline", (0.5, 0.06, 0.1), rough=0.3, emit=RED, strength=0.6)
+hl = tube(up, 0.05, m_line, (1, 1), "heartline", path=True)
+m_beat, _ = glow("beat", (1.0, 0.35, 0.35), 40.0)
+for f in range(322, 470, BEAT):
+    s = sphere((0, 0, 0), 0.09, m_beat, 2, "beat")
+    fp = s.constraints.new("FOLLOW_PATH")
+    fp.target, fp.use_fixed_location = hl, True
+    s.scale = (0, 0, 0)
+    s.keyframe_insert("scale", frame=f - 1)
+    s.scale = (1, 1, 1)
+    s.keyframe_insert("scale", frame=f)
+    s.keyframe_insert("scale", frame=f + 18)
+    s.scale = (0, 0, 0)
+    s.keyframe_insert("scale", frame=f + 19)
+    fp.offset_factor = 0.0
+    fp.keyframe_insert("offset_factor", frame=f)
+    fp.offset_factor = 1.0
+    fp.keyframe_insert("offset_factor", frame=f + 18)
+    for fc in s.animation_data.action.fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR"
+area("kh", (84, -7, -3), H, 5.0, 1400)
+area("rh", (76, 5, -6), H, 5.0, 900, (1.0, 0.6, 0.6))
+
+# ============================================================================ the computer (around x = 96)
+C = Vector((96, 0, -7.0))
+bpy.ops.mesh.primitive_plane_add(size=1, location=C - Vector((0, 0, 0.2)))
+pcb = bpy.context.object
+pcb.scale = (16, 12, 1)
+pcb.data.materials.append(mat("pcb", (0.02, 0.05, 0.06), rough=0.75)[0])
+
+
+def flow_mat(name, color, strength, phases):
+    """Emission bands travelling along +x; phases: (frame, bands per second) changes of speed."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    e = nt.nodes.new("ShaderNodeEmission")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    mul = nt.nodes.new("ShaderNodeMath")
+    wv.bands_direction = "X"
+    wv.inputs["Scale"].default_value = 1.2
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[0].color = 0.6, (0.05, 0.05, 0.05, 1)
+    rp.color_ramp.elements[1].position = 0.92
+    mul.operation, mul.inputs[1].default_value = "MULTIPLY", strength
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], wv.inputs["Vector"])
+    nt.links.new(wv.outputs["Fac"], rp.inputs["Fac"])
+    nt.links.new(rp.outputs["Color"], mul.inputs[0])
+    nt.links.new(mul.outputs[0], e.inputs["Strength"])
+    e.inputs["Color"].default_value = lin(color)
+    nt.links.new(e.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    loc = mp.inputs["Location"]
+    pos, prev_f, prev_v = 0.0, phases[0][0], phases[0][1]
+    for f, v in phases:
+        pos -= prev_v * (f - prev_f) / 24.0
+        loc.default_value[0] = pos
+        loc.keyframe_insert("default_value", index=0, frame=f)
+        prev_f, prev_v = f, v
+    for fc in nt.animation_data.action.fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR"
+    return m
+
+
+PHASES = [(1, 0.8), (457, 0.8), (461, 0.25), (568, 0.25), (572, 6.0), (600, 6.0), (606, 1.0), (720, 1.0)]
+m_eeg_cable = flow_mat("eegcable", BLUE, 12.0, PHASES)
+m_ecg_cable = flow_mat("ecgcable", (1.0, 0.35, 0.35), 12.0, PHASES)
+tube(bezier_pts([B + Vector((1.5, -0.3, -1.6)), B + Vector((6, -0.5, -2)), C + Vector((-6, -1.2, 3)), C + Vector((-1.7, -0.25, 0.05))], 80),
+     0.06, m_eeg_cable, (1, 1), "eegcable")
+tube(bezier_pts([H + Vector((1.0, 0, 1.2)), H + Vector((4, 0.2, 0.5)), C + Vector((-6, 0.6, 1.5)), C + Vector((-1.7, 0.25, 0.05))], 80),
+     0.06, m_ecg_cable, (1, 1), "ecgcable")
+m_sub, _ = mat("substrate", (0.03, 0.12, 0.08), rough=0.45)
+m_ihs, _ = mat("ihs", (0.72, 0.73, 0.76), rough=0.22, metal=1.0)
+
+
+def box(loc, dims, material, bevel=0.02):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.dimensions = dims
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel:
+        b = o.modifiers.new("b", "BEVEL")
+        b.width, b.segments = bevel, 3
+    bpy.ops.object.shade_smooth()
+    o.data.materials.append(material)
+    return o
+
+
+box(C + Vector((0, 0, -0.1)), (3.4, 3.4, 0.16), m_sub, 0.03)
+box(C + Vector((0, 0, 0.06)), (2.6, 2.6, 0.16), m_ihs, 0.06)
+pad = box(C + Vector((-1.5, -1.62, -0.17)), (0.1, 0.16, 0.03), m_gold, 0)
+arr = pad.modifiers.new("arr", "ARRAY")
+arr.count, arr.relative_offset_displace = 16, (2.0, 0, 0)
+pad2 = box(C + Vector((-1.5, 1.62, -0.17)), (0.1, 0.16, 0.03), m_gold, 0)
+arr = pad2.modifiers.new("arr", "ARRAY")
+arr.count, arr.relative_offset_displace = 16, (2.0, 0, 0)
+cores = []
+for i, (dx, dy) in enumerate(((-0.55, -0.55), (0.55, -0.55), (-0.55, 0.55), (0.55, 0.55))):
+    m_core = bpy.data.materials.new(f"core{i}")
+    m_core.use_nodes = True
+    nt = m_core.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(em.outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs[0])
+    box(C + Vector((dx, dy, 0.15)), (0.95, 0.95, 0.02), m_core, 0)
+    col, st = em.inputs["Color"], em.inputs["Strength"]
+    keys(col, [(1, lin((0.3, 0.32, 0.36)))])
+    keys(st, [(1, 0.3), (459, 0.3)])
+    if i == 0:                                           # Python: one core busy, slowly
+        keys(col, [(459, lin(ORANGE))])
+        for f in range(461, 566, 12):
+            keys(st, [(f, 6.0), (f + 6, 3.5)])
+    keys(st, [(566, 0.3)])
+    keys(col, [(569, lin(BLUE))])                        # nEEG4speed: every core
+    keys(st, [(569, 0.3), (573, 14.0), (590, 14.0), (600, 3.0), (720, 3.0)])
+    for fc in m_core.node_tree.animation_data.action.fcurves:
+        if fc.data_path.endswith("Color\"].default_value") or "inputs[0]" in fc.data_path:
+            for k in fc.keyframe_points:
+                k.interpolation = "CONSTANT"
+area("kc", (99, -6, -1.5), C, 6.0, 1500)
+area("rc", (92, 5, -3), C, 6.0, 900, (0.6, 0.7, 1.0))
+
 # ============================================================================ camera
 cd = bpy.data.cameras.new("cam")
-cd.lens = 28
-cd.clip_start = 0.02
+cd.lens = 40
 cd.dof.use_dof = True
-cd.dof.aperture_fstop = 2.8
+cd.dof.aperture_fstop = 4.0
 cam = link(bpy.data.objects.new("cam", cd))
 S.camera = cam
 tgt = link(bpy.data.objects.new("tgt", None))
 c = cam.constraints.new("TRACK_TO")
 c.target, c.track_axis, c.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
 cd.dof.focus_object = tgt
-KEYS = [  # frame, camera, target, lens
-    (1, (0.6, -0.9, 4.3), (1.6, 2.2, 4.0), 24),
-    (70, (-0.9, 0.5, 4.7), (0.4, 2.6, 3.7), 24),
-    (140, (0.2, -1.8, 4.1), (0.0, 0.6, 4.0), 24),
-    (238, (4.5, -12.5, 6.2), (0.4, 0.0, 4.0), 32),
-    (296, (11.5, -8.0, 4.4), (13.6, 0.0, 3.4), 30),
-    (352, (15.6, -7.2, 4.0), (14.6, 0.0, 3.4), 30),
-    (394, (30.0, -12.0, 5.6), (30.0, 0.0, 1.2), 30),
-    (470, (30.4, -9.4, 3.6), (30.0, 0.0, 1.5), 32),
-    (560, (29.6, -10.0, 4.6), (30.0, 0.0, 3.0), 30),
-    (640, (30.0, -10.0, 6.4), (30.0, 0.0, 5.6), 32),
-    (720, (30.0, -8.8, 6.0), (30.0, 0.0, 5.6), 34),
+SHOTS = [  # frame, camera, target, lens, cut (jump to this key)
+    (1, (0.5, -4.6, 1.0), (1.0, 0, 0), 40, False),
+    (108, (2.0, -4.0, 0.6), (1.3, 0.1, -0.1), 40, False),
+    (109, (37.0, -6.2, 1.6), (37.6, 0, 0), 40, True),
+    (216, (42.5, -5.8, 1.2), (41.8, 0, 0), 40, False),
+    (217, (83.0, -14.5, 4.8), B, 42, True),
+    (300, (80.0, -14.0, 3.8), B, 42, False),
+    (360, (82.5, -20.5, 0.8), (80, 0, -0.4), 40, False),
+    (408, (81.5, -20.0, 0.4), (80, 0, -0.5), 40, False),
+    (448, (95.5, -9.5, -3.6), C - Vector((0, 0, 1.3)), 40, False),
+    (568, (96.6, -8.2, -4.2), C - Vector((0, 0, 1.3)), 40, False),
+    (640, (95.8, -7.8, -4.4), C - Vector((0, 0, 1.3)), 40, False),
+    (720, (96.0, -9.0, -3.8), C - Vector((0, 0, 1.3)), 40, False),
 ]
-for f, cl, tl, lens in KEYS:
+for f, cl, tl, lens, cut in SHOTS:
     cam.location, tgt.location, cd.lens = cl, tl, lens
-    cam.keyframe_insert("location", frame=f)
-    tgt.keyframe_insert("location", frame=f)
+    for ob, path in ((cam, "location"), (tgt, "location")):
+        ob.keyframe_insert(path, frame=f)
     cd.keyframe_insert("lens", frame=f)
-ease(cam)
-ease(tgt)
-
-
-# captions are composited onto the finished frames (overlay_captions.py), so the scene never hides them
-
-
-# ============================================================================ 1-2 brain and neurons
-BC = Vector((0, 0, 4.0))
-SC = 4.0
-me = bpy.data.meshes.new("cortex")
-me.from_pydata([tuple(SC * x for x in v) for v in A["brain_v"]], [], [tuple(f) for f in A["brain_f"]])
-for p in me.polygons:
-    p.use_smooth = True
-brain = link(bpy.data.objects.new("cortex", me))
-brain.location = BC
-brain.modifiers.new("sub", "SUBSURF").render_levels = 1
-# holographic shell: transparent face-on, glowing at grazing angles, faint gyral shading
-mb = bpy.data.materials.new("holo")
-mb.use_nodes = True
-mb.blend_method = "HASHED"
-mb.shadow_method = "NONE"
-nt = mb.node_tree
-nt.nodes.clear()
-out = nt.nodes.new("ShaderNodeOutputMaterial")
-lw = nt.nodes.new("ShaderNodeLayerWeight")
-lw.inputs["Blend"].default_value = 0.35
-em = nt.nodes.new("ShaderNodeEmission")
-em.inputs["Color"].default_value = lin(BLUE)
-tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-gl = nt.nodes.new("ShaderNodeBsdfGlossy")
-gl.inputs["Roughness"].default_value = 0.25
-add = nt.nodes.new("ShaderNodeAddShader")
-mix = nt.nodes.new("ShaderNodeMixShader")
-pw = nt.nodes.new("ShaderNodeMath")
-pw.operation = "POWER"
-pw.inputs[1].default_value = 1.6
-em_str = nt.nodes.new("ShaderNodeMath")
-em_str.operation = "MULTIPLY"
-em_str.inputs[1].default_value = 3.0
-nt.links.new(lw.outputs["Facing"], pw.inputs[0])
-nt.links.new(pw.outputs[0], em_str.inputs[0])
-nt.links.new(em_str.outputs[0], em.inputs["Strength"])
-nt.links.new(em.outputs[0], add.inputs[0])
-nt.links.new(gl.outputs[0], add.inputs[1])
-vis = nt.nodes.new("ShaderNodeMath")
-vis.operation = "MULTIPLY"
-nt.links.new(pw.outputs[0], vis.inputs[0])
-nt.links.new(vis.outputs[0], mix.inputs[0])
-shell_vis = vis.inputs[1]
-shell_vis.default_value = 0.0
-shell_vis.keyframe_insert("default_value", frame=118)
-shell_vis.default_value = 1.0
-shell_vis.keyframe_insert("default_value", frame=175)
-nt.links.new(tr.outputs[0], mix.inputs[1])
-nt.links.new(add.outputs[0], mix.inputs[2])
-nt.links.new(mix.outputs[0], out.inputs[0])
-holo_strength = em_str.inputs[1]
-holo_strength.default_value = 0.0
-holo_strength.keyframe_insert("default_value", frame=120)
-holo_strength.default_value = 3.0
-holo_strength.keyframe_insert("default_value", frame=190)
-brain.data.materials.append(mb)
-brain.rotation_euler = (0, 0, 0)
-brain.keyframe_insert("rotation_euler", frame=150)
-brain.rotation_euler = (0, 0, math.radians(14))
-brain.keyframe_insert("rotation_euler", frame=330)
-
-# neurons: somas, branching dendrites, axons between neighbours, action potentials racing along them
-RAD = Vector((1.9, 2.4, 1.6))
-somas = []
-while len(somas) < 70:
-    p = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
-    if p.length <= 1.0:
-        somas.append(BC + Vector((p.x * RAD.x, p.y * RAD.y, p.z * RAD.z)))
-m_soma = mat("soma", (0.9, 0.85, 1.0), rough=0.3, emit=VIOLET, strength=3.0)
-m_dend = mat("dend", (0.5, 0.45, 0.8), rough=0.4, emit=VIOLET, strength=0.6)
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0)
-soma_mesh = bpy.context.object.data
-bpy.data.objects.remove(bpy.context.object)
-soma_mesh.materials.append(m_soma)
-for p in somas:
-    o = link(bpy.data.objects.new("soma", soma_mesh))
-    o.location = p
-    s = rng.uniform(0.05, 0.085)
-    o.scale = (s, s * rng.uniform(0.8, 1.2), s * rng.uniform(0.8, 1.3))
-    for _ in range(rng.randint(5, 8)):            # dendrites: random walks that thin out
-        d = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
-        q, pts = p.copy(), [p.copy()]
-        for _ in range(rng.randint(4, 7)):
-            d = (d + 0.6 * Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)))).normalized()
-            q = q + d * rng.uniform(0.08, 0.16)
-            pts.append(q.copy())
-        tube(pts, 0.012, m_dend, "dend", taper=True, res=4)
-m_axon = mat("axon", (0.35, 0.4, 0.7), rough=0.4, emit=(0.4, 0.45, 0.9), strength=0.35)
-m_ap, _ = glow("ap", (0.75, 0.9, 1.0), 40.0)
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.03)
-ap_mesh = bpy.context.object.data
-bpy.data.objects.remove(bpy.context.object)
-ap_mesh.materials.append(m_ap)
-for i, p in enumerate(somas):
-    near = sorted(range(len(somas)), key=lambda j: (somas[j] - p).length)[1:3]
-    for j in near:
-        if j < i and (somas[j] - p).length < 1.6:
-            continue
-        q = somas[j]
-        mid = (p + q) / 2 + Vector((rng.gauss(0, 0.25), rng.gauss(0, 0.25), rng.gauss(0, 0.25)))
-        ax = tube([p, mid, q], 0.007, m_axon, "axon", res=10)
-        for k in range(2):                        # two spikes per axon, cycling at random phases
-            sp = link(bpy.data.objects.new("ap", ap_mesh))
-            fp = sp.constraints.new("FOLLOW_PATH")
-            fp.target, fp.use_fixed_location = ax, True
-            period = rng.randint(30, 60)
-            start = rng.randint(1, period)
-            fp.offset_factor = 0.0
-            fp.keyframe_insert("offset_factor", frame=start)
-            fp.offset_factor = 1.0
-            fp.keyframe_insert("offset_factor", frame=start + rng.randint(9, 16))
-            fc = sp.animation_data.action.fcurves[0]
-            for kp in fc.keyframe_points:
-                kp.interpolation = "LINEAR"
-            cyc = fc.modifiers.new("CYCLES")
-            fc.keyframe_points.insert(start + period, 1.0)
-            fc.keyframe_points[-1].interpolation = "CONSTANT"
-
-# electrodes on the scalp side of the cortex, and the cables that carry the signal out
-m_gold = mat("gold", (1.0, 0.78, 0.36), rough=0.2, metal=1.0)
-m_cable = flow("cable", BLUE, 14.0, scale=2.2, speed=2.5)
-cs = [n for n in m_cable.node_tree.nodes if n.bl_idname == "ShaderNodeMath"][0].inputs[1]
-cs.default_value = 0.0
-cs.keyframe_insert("default_value", frame=130)
-cs.default_value = 14.0
-cs.keyframe_insert("default_value", frame=185)
-verts = [Vector(v) * SC for v in A["brain_v"]]
-hub = Vector((9.0, 0.0, 3.2))
-for k, e in enumerate(A["elec"]):
-    d = Vector(e).normalized()
-    r = max(v.dot(d) for v in verts) * 1.04
-    p = BC + d * r
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.1, segments=32, ring_count=16, location=p)
-    bpy.ops.object.shade_smooth()
-    bpy.context.object.data.materials.append(m_gold)
-    out_pt = p + d * 0.9
-    tube([p, out_pt, hub + Vector((0, rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25))),
-          Vector((22.0, (k - 9) * 0.06, 0.25))], 0.018, m_cable, "cable", res=16)
-area("key_b", (5.0, -9.0, 10.0), BC, 6.0, 2500)
-area("rim_b", (-6.0, 6.0, 7.0), BC, 6.0, 2000, (0.55, 0.75, 1.0))
-# dust: tiny points of light filling the dark world
-m_dust, _ = glow("dust", (0.6, 0.7, 1.0), 6.0)
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.012)
-dust_mesh = bpy.context.object.data
-bpy.data.objects.remove(bpy.context.object)
-dust_mesh.materials.append(m_dust)
-for _ in range(500):
-    o = link(bpy.data.objects.new("dust", dust_mesh))
-    o.location = (rng.uniform(-12, 40), rng.uniform(-6, 22), rng.uniform(0.5, 12))
-    s = rng.uniform(0.5, 2.0)
-    o.scale = (s, s, s)
-
-
-# ============================================================================ 3 the recording, raw -> clean
-m_eeg = bpy.data.materials.new("eeg")
-m_eeg.use_nodes = True
-en = m_eeg.node_tree
-en.nodes.clear()
-eo = en.nodes.new("ShaderNodeOutputMaterial")
-ee = en.nodes.new("ShaderNodeEmission")
-cm = en.nodes.new("ShaderNodeMix")
-cm.data_type = "RGBA"
-cm.inputs[6].default_value = lin((0.85, 0.86, 0.9))
-cm.inputs[7].default_value = lin(BLUE)
-en.links.new(cm.outputs[2], ee.inputs["Color"])
-ee.inputs["Strength"].default_value = 5.0
-en.links.new(ee.outputs[0], eo.inputs[0])
-cm.inputs[0].default_value = 0.0
-cm.inputs[0].keyframe_insert("default_value", frame=318)
-cm.inputs[0].default_value = 1.0
-cm.inputs[0].keyframe_insert("default_value", frame=352)
-n, npts = len(A["eeg_raw"]), len(A["eeg_raw"][0])
-X0, X1, Z0 = 11.0, 17.0, 2.4
-for i in range(n):
-    z = Z0 + (n - 1 - i) * 0.22
-    cu = bpy.data.curves.new("eeg", "CURVE")
-    cu.dimensions = "3D"
-    cu.bevel_depth = 0.008
-    cu.bevel_resolution = 2
-    sp = cu.splines.new("POLY")
-    sp.points.add(npts - 1)
-    for k, v in enumerate(A["eeg_raw"][i]):
-        sp.points[k].co = (X0 + (X1 - X0) * k / (npts - 1), 0.6, z + 0.0022 * v, 1.0)
-    ob = link(bpy.data.objects.new("eeg", cu))
-    ob.data.materials.append(m_eeg)
-    ob.shape_key_add(name="raw")
-    kc = ob.shape_key_add(name="clean")
-    for k, v in enumerate(A["eeg_clean"][i]):
-        kc.data[k].co = (X0 + (X1 - X0) * k / (npts - 1), 0.6, z + 0.0045 * v)
-    kc.value = 0.0
-    kc.keyframe_insert("value", frame=318 + 2 * i)
-    kc.value = 1.0
-    kc.keyframe_insert("value", frame=340 + 2 * i)
-
-# ============================================================================ 4 the race on the circuit board
-CX = 30.0
-bpy.ops.mesh.primitive_plane_add(size=1, location=(CX, 2.0, 0))
-pcb = bpy.context.object
-pcb.scale = (18, 12, 1)
-pcb.data.materials.append(mat("pcb", (0.02, 0.05, 0.06), rough=0.3, coat=0.5))
-m_trace = flow("trace", BLUE, 9.0, scale=1.6, speed=1.6)
-m_trace_dim = mat("trace_dim", (0.08, 0.2, 0.22), rough=0.35, metal=0.6)
-for k in range(46):                                   # Manhattan traces fanning out from the two sockets
-    side = -1 if k % 2 else 1
-    y = rng.uniform(-3.0, 7.0)
-    x0 = CX + side * rng.uniform(1.9, 2.4) - (3.0 if side < 0 else -3.0) * 0
-    x1 = CX + side * rng.uniform(4.5, 8.5)
-    z = 0.012
-    pts = [Vector((x0, y, z)), Vector(((x0 + x1) / 2, y, z)), Vector(((x0 + x1) / 2 + side * 0.6, y + rng.choice((-0.6, 0.6)), z)), Vector((x1, y + rng.choice((-0.6, 0.6)), z))]
-    cu = bpy.data.curves.new("trace", "CURVE")
-    cu.dimensions = "3D"
-    cu.bevel_depth = 0.014
-    sp = cu.splines.new("POLY")
-    sp.points.add(len(pts) - 1)
-    for p_, q in zip(sp.points, pts):
-        p_.co = (q.x, q.y, q.z, 1)
-    ob = link(bpy.data.objects.new("trace", cu))
-    ob.data.materials.append(m_trace if k % 3 else m_trace_dim)
-
-m_sub = mat("substrate", (0.03, 0.12, 0.08), rough=0.45)
-m_ihs = mat("ihs", (0.72, 0.73, 0.76), rough=0.22, metal=1.0)
-m_pin = mat("pin", (1.0, 0.78, 0.36), rough=0.25, metal=1.0)
-
-
-def box(loc, dims, material, bevel=0.02, name="box"):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
-    o = bpy.context.object
-    o.name = name
-    o.dimensions = dims
-    bpy.ops.object.transform_apply(scale=True)
-    if bevel:
-        b = o.modifiers.new("bev", "BEVEL")
-        b.width, b.segments = bevel, 3
-    o.data.materials.append(material)
-    bpy.ops.object.shade_smooth()
-    return o
-
-
-RACE0, RS_DONE = 400, 436                     # nEEG4speed finishes 39 s of work in 36 frames
-WALL_PY, WALL_RS = A["wall"]
-SPEED = WALL_RS / (RS_DONE - RACE0)            # simulated seconds per frame, shared by both timers
-timers = []
-hud = []
-for side, (name, color, wall, cores_on) in enumerate((("Python stack", ORANGE, WALL_PY, (0,)),
-                                                      ("nEEG4speed", BLUE, WALL_RS, (0, 1, 2, 3)))):
-    x = CX - 2.6 + 5.2 * side
-    box((x, 0, 0.1), (3.0, 3.0, 0.16), m_sub, 0.03, "substrate")
-    box((x, 0, 0.26), (2.3, 2.3, 0.14), m_ihs, 0.05, "ihs")
-    for k in range(-6, 7):                        # gold pads along the substrate edge
-        for (dx, dy) in ((k * 0.2, -1.55), (k * 0.2, 1.55), (-1.55, k * 0.2), (1.55, k * 0.2)):
-            box((x + dx, dy, 0.03), (0.1 if abs(dy) > 1 else 0.14, 0.14 if abs(dy) > 1 else 0.1, 0.04), m_pin, 0, "pad")
-    text(name, 0.2, mat("lbl" + name, INK if side else INK, rough=0.3, emit=color, strength=1.5), "Bold", 0.01,
-         loc=(x, -0.2, 0.36), rot=(0, 0, 0))
-    # the die, lifted out of the package: four cores, each with its cache grid
-    for ci in range(4):
-        cx = x + (-0.48 if ci % 2 == 0 else 0.48)
-        cz = 0.95 + (0.48 if ci < 2 else -0.48) + 0.5
-        m_core, strength = glow(f"core{side}{ci}", color, 0.0)
-        core = box((cx, 0.0, cz), (0.82, 0.12, 0.82), mat(f"coreframe{side}{ci}", (0.08, 0.09, 0.1), rough=0.3, metal=0.8), 0.015, "core")
-        pane = box((cx, -0.065, cz), (0.7, 0.01, 0.7), m_core, 0, "pane")
-        for g in range(1, 4):
-            box((cx - 0.35 + 0.175 * g, -0.072, cz), (0.012, 0.004, 0.7), m_trace_dim, 0, "grid")
-            box((cx, -0.072, cz - 0.35 + 0.175 * g), (0.7, 0.004, 0.012), m_trace_dim, 0, "grid")
-        on = ci in cores_on
-        strength.default_value = 0.0
-        strength.keyframe_insert("default_value", frame=RACE0 - 2)
-        level = 9.0 if on else (2.5 if (side == 0 and ci == 1) else 0.0)     # Python: one core, a second one at times
-        strength.default_value = level
-        strength.keyframe_insert("default_value", frame=RACE0 + 4)
-        if side == 1:                               # nEEG4speed is done and idles
-            strength.keyframe_insert("default_value", frame=RS_DONE)
-            strength.default_value = 1.0
-            strength.keyframe_insert("default_value", frame=RS_DONE + 10)
-        if side == 0 and ci == 1:                   # the second Python core flickers on and off
-            for f in range(RACE0 + 8, 560, 14):
-                strength.default_value = 0.0 if (f // 14) % 2 else 2.5
-                strength.keyframe_insert("default_value", frame=f)
-    # progress track, fill and timer above each chip
-    ty = 2.7
-    hud.append(box((x, 0.06, ty + 0.5), (2.8, 0.08, 0.1), mat("track", (0.1, 0.11, 0.13), rough=0.3), 0.03, "track"))
-    m_fill, _ = glow("fill" + name, color, 6.0)
-    h = 0.07                                          # a bar of length 1 that grows from its left end
-    fm = bpy.data.meshes.new("fill")
-    fm.from_pydata([(x_, y_, z_) for x_ in (0, 1) for y_ in (-h, h) for z_ in (-h, h)], [],
-                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
-    fill = link(bpy.data.objects.new("fill", fm))
-    fill.location = (x - 1.36, -0.06, ty + 0.5)
-    fill.data.materials.append(m_fill)
-    fill.scale = (0.0001, 1, 1)
-    fill.keyframe_insert("scale", frame=RACE0)
-    done_frame = RACE0 + wall / SPEED
-    fill.scale = (2.72 * min(1.0, (560 - RACE0) / (done_frame - RACE0)), 1, 1)
-    fill.keyframe_insert("scale", frame=min(560, done_frame))
-    for fc in fill.animation_data.action.fcurves:
-        for k in fc.keyframe_points:
-            k.interpolation = "LINEAR"
-    m_t, _ = glow("timer" + name, INK, 2.5)
-    t = text("0 s", 0.3, m_t, "SemiBold", 0.01, loc=(x + 0.9, -0.05, ty + 0.95))
-    nm = text(name, 0.3, mat("nm" + name, color, rough=0.3, emit=color, strength=2.0), "Bold", 0.012, "LEFT", loc=(x - 1.4, -0.05, ty + 0.95))
-    timers.append((t, wall))
-    hud += [t, nm]
-    hud_fill = fill
-
-# the timers count simulated seconds on one shared time scale
-def set_timers(scene, *_):
-    f = scene.frame_current
-    for t, wall in timers:
-        sec = max(0.0, min(wall, (f - RACE0) * SPEED))
-        t.data.body = f"{sec:.0f} s" + ("  ✓" if sec >= wall else "")
-
-
-bpy.app.handlers.frame_change_pre.append(set_timers)
-for o in hud:                                      # the race read-out leaves before the title
-    o.keyframe_insert("scale", frame=596)
-    o.scale = (0.0, 0.0, 0.0)
-    o.keyframe_insert("scale", frame=606)
-for o in [ob for ob in S.objects if ob.name.startswith("fill")]:
-    o.keyframe_insert("scale", frame=596)
-    sc = o.scale.copy()
-    o.scale = (sc.x, 0.0, 0.0)
-    o.keyframe_insert("scale", frame=606)
-area("key_c", (CX + 3.0, -8.0, 9.0), (CX, 0, 1.0), 8.0, 1700)
-area("rim_c", (CX - 6.0, 7.0, 6.0), (CX, 0, 1.0), 8.0, 1800, (0.55, 0.75, 1.0))
-
-# ============================================================================ 5 results
-py_cpu, rs_cpu = A["cpu"]
-py_mem, rs_mem = A["mem"]
-cards = [(f"{WALL_PY / WALL_RS:.1f}×", "faster"), (f"{py_cpu / rs_cpu:.1f}×", "less CPU time"), (f"{py_mem / rs_mem:.1f}×", "less memory")]
-m_glass = mat("glass", (0.12, 0.16, 0.22), rough=0.15, alpha=0.55, coat=1.0)
-m_big, _ = glow("big", BLUE, 4.0)
-m_small, _ = glow("small", INK, 1.8)
-m_edge, _ = glow("edge", BLUE, 5.0)
-for k, (big, small) in enumerate(cards):
-    root = link(bpy.data.objects.new("card", None))
-    root.location = (CX - 2.7 + 2.7 * k, -1.2, 3.1)
-    pane = box((0, 0, 0), (2.3, 0.05, 1.35), m_glass, 0.08, "card")
-    pane.parent = root
-    edge = box((0, 0.03, -0.62), (2.0, 0.02, 0.025), m_edge, 0, "edge")
-    edge.parent = root
-    a = text(big, 0.5, m_big, "Black", 0.03, loc=(0, -0.05, 0.12))
-    a.parent = root
-    b = text(small, 0.16, m_small, "SemiBold", 0.008, loc=(0, -0.05, -0.36))
-    b.parent = root
-    f0 = 532 + 10 * k
-    root.rotation_euler = (0, 0, math.radians(-80))
-    root.scale = (0.001, 0.001, 0.001)
-    root.keyframe_insert("rotation_euler", frame=f0)
-    root.keyframe_insert("scale", frame=f0)
-    root.rotation_euler = (0, 0, 0)
-    root.scale = (1, 1, 1)
-    root.keyframe_insert("rotation_euler", frame=f0 + 18)
-    root.keyframe_insert("scale", frame=f0 + 18)
-    root.keyframe_insert("scale", frame=604 + 3 * k)
-    root.scale = (0.001, 0.001, 0.001)
-    root.keyframe_insert("scale", frame=616 + 3 * k)
-    ease(root)
-
-# ============================================================================ 6 title
-TZ = 5.6
-parts = [("n", BLUE), ("EEG", INK), ("4", YELLOW), ("speed", INK)]
-objs = []
-for s_, col in parts:
-    m_t = mat("title" + s_, col, rough=0.25, metal=0.3, emit=col, strength=1.2 if col != INK else 0.4, coat=1.0)
-    objs.append(text(s_, 1.0, m_t, "Black", 0.14, "LEFT", loc=(0, 0, TZ)))
-bpy.context.view_layer.update()
-widths = [o.dimensions.x for o in objs]
-x = CX - (sum(widths) + 0.05 * 3) / 2
-for o, w in zip(objs, widths):
-    o.location.x = x
-    x += w + 0.05
-for i, o in enumerate(objs):
-    z = o.location.z
-    o.location.z = z + 1.5
-    o.keyframe_insert("location", frame=618 + 5 * i)
-    o.location.z = z
-    o.keyframe_insert("location", frame=636 + 5 * i)
-    ease(o)
-    pop(o, 618 + 5 * i, dur=16)
-m_sub_t, _ = glow("subt", GREY, 1.6)
-st = text("native EEG for speed  ·  one Rust binary  ·  open source", 0.2, m_sub_t, "Regular", 0.004, loc=(CX, 0, TZ - 0.85))
-pop(st, 650)
-m_acc, _ = glow("acc", YELLOW, 2.2)
-ac = text(f"{A['values_compared'] / 1e6:.0f} million values checked against Python  ·  worst difference {A['worst_rel'] * 100:.3f} %",
-          0.17, m_acc, "SemiBold", 0.004, loc=(CX, 0, TZ - 1.25))
-pop(ac, 662)
-m_url, _ = glow("url", BLUE, 3.0)
-ur = text("github.com/nircaf/nEEG4speed", 0.3, m_url, "Bold", 0.01, loc=(CX, 0, TZ - 1.8))
-pop(ur, 674)
+for ob in (cam, tgt):
+    for fc in ob.animation_data.action.fcurves:
+        pts = fc.keyframe_points
+        for i, k in enumerate(pts):
+            k.interpolation = "BEZIER"
+            k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+        for i, (f, *_, cut) in enumerate(SHOTS):     # a cut: hold the old shot up to the cut frame
+            if cut and i > 0:
+                pts[i - 1].interpolation = "CONSTANT"
 
 # ============================================================================ save and render
 if FIRST == 1 or PICK:
@@ -643,9 +490,9 @@ if FIRST == 1 or PICK:
 if PICK:
     S.render.resolution_percentage = 40
     E.taa_render_samples = 12
-for f in (PICK or (range(FIRST, LAST + 1) if FIRST <= LAST else range(FIRST, LAST - 1, -1))):     # backwards when FIRST > LAST
+for f in (PICK or (range(FIRST, LAST + 1) if FIRST <= LAST else range(FIRST, LAST - 1, -1))):
     S.frame_set(f)
     S.render.filepath = str(OUT / f"f_{f:04d}.png")
-    if not Path(S.render.filepath).exists():           # two workers meet in the middle and skip finished frames
+    if not Path(S.render.filepath).exists():         # two workers meet in the middle and skip finished frames
         bpy.ops.render.render(write_still=True)
 print("done", FIRST, LAST)
