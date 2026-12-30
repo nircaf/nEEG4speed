@@ -245,24 +245,7 @@ ease(cam)
 ease(tgt)
 
 
-holder = link(bpy.data.objects.new("caption_holder", None))
-holder.parent = cam
-for path, idx, expr in (("location", 2, "-d"), ("location", 1, "-0.24*d"), ("scale", 0, "d"), ("scale", 1, "d"), ("scale", 2, "d")):
-    drv = holder.driver_add(path, idx).driver
-    drv.type = "SCRIPTED"
-    v = drv.variables.new()
-    v.name, v.type = "d", "LOC_DIFF"
-    v.targets[0].id, v.targets[1].id = cam, tgt
-    drv.expression = expr
-
-
-def caption(body, f_in, f_out, color=INK, size=0.047):
-    """Text fixed to the camera, like a lower third, but lit and bloomed with the scene."""
-    m, _ = glow("cap_" + body[:10], color, 2.2)
-    t = text(body, size, m, "SemiBold", extrude=0.0015, loc=(0, 0, 0), rot=(0, 0, 0))
-    t.parent = holder
-    pop(t, f_in, f_out, dur=8)
-    return t
+# captions are composited onto the finished frames (overlay_captions.py), so the scene never hides them
 
 
 # ============================================================================ 1-2 brain and neurons
@@ -417,8 +400,6 @@ for _ in range(500):
     s = rng.uniform(0.5, 2.0)
     o.scale = (s, s, s)
 
-caption("an EEG is millions of neurons firing", 14, 128)
-caption("nEEG4speed reads that signal from the scalp", 170, 282, BLUE)
 
 # ============================================================================ 3 the recording, raw -> clean
 m_eeg = bpy.data.materials.new("eeg")
@@ -460,7 +441,6 @@ for i in range(n):
     kc.keyframe_insert("value", frame=318 + 2 * i)
     kc.value = 1.0
     kc.keyframe_insert("value", frame=340 + 2 * i)
-caption("raw EEG in  →  clean EEG, features and statistics out", 292, 366)
 
 # ============================================================================ 4 the race on the circuit board
 CX = 30.0
@@ -510,6 +490,7 @@ RACE0, RS_DONE = 400, 436                     # nEEG4speed finishes 39 s of work
 WALL_PY, WALL_RS = A["wall"]
 SPEED = WALL_RS / (RS_DONE - RACE0)            # simulated seconds per frame, shared by both timers
 timers = []
+hud = []
 for side, (name, color, wall, cores_on) in enumerate((("Python stack", ORANGE, WALL_PY, (0,)),
                                                       ("nEEG4speed", BLUE, WALL_RS, (0, 1, 2, 3)))):
     x = CX - 2.6 + 5.2 * side
@@ -546,7 +527,7 @@ for side, (name, color, wall, cores_on) in enumerate((("Python stack", ORANGE, W
                 strength.keyframe_insert("default_value", frame=f)
     # progress track, fill and timer above each chip
     ty = 2.7
-    box((x, 0.06, ty + 0.5), (2.8, 0.08, 0.1), mat("track", (0.1, 0.11, 0.13), rough=0.3), 0.03, "track")
+    hud.append(box((x, 0.06, ty + 0.5), (2.8, 0.08, 0.1), mat("track", (0.1, 0.11, 0.13), rough=0.3), 0.03, "track"))
     m_fill, _ = glow("fill" + name, color, 6.0)
     h = 0.07                                          # a bar of length 1 that grows from its left end
     fm = bpy.data.meshes.new("fill")
@@ -567,7 +548,8 @@ for side, (name, color, wall, cores_on) in enumerate((("Python stack", ORANGE, W
     t = text("0 s", 0.3, m_t, "SemiBold", 0.01, loc=(x + 0.9, -0.05, ty + 0.95))
     nm = text(name, 0.3, mat("nm" + name, color, rough=0.3, emit=color, strength=2.0), "Bold", 0.012, "LEFT", loc=(x - 1.4, -0.05, ty + 0.95))
     timers.append((t, wall))
-caption("same job, same machine", 384, 458)
+    hud += [t, nm]
+    hud_fill = fill
 
 # the timers count simulated seconds on one shared time scale
 def set_timers(scene, *_):
@@ -578,6 +560,15 @@ def set_timers(scene, *_):
 
 
 bpy.app.handlers.frame_change_pre.append(set_timers)
+for o in hud:                                      # the race read-out leaves before the title
+    o.keyframe_insert("scale", frame=596)
+    o.scale = (0.0, 0.0, 0.0)
+    o.keyframe_insert("scale", frame=606)
+for o in [ob for ob in S.objects if ob.name.startswith("fill")]:
+    o.keyframe_insert("scale", frame=596)
+    sc = o.scale.copy()
+    o.scale = (sc.x, 0.0, 0.0)
+    o.keyframe_insert("scale", frame=606)
 area("key_c", (CX + 3.0, -8.0, 9.0), (CX, 0, 1.0), 8.0, 1700)
 area("rim_c", (CX - 6.0, 7.0, 6.0), (CX, 0, 1.0), 8.0, 1800, (0.55, 0.75, 1.0))
 
