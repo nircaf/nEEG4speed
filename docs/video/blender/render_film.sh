@@ -13,5 +13,5 @@ for r in "1 720" "720 1"; do
 done
 wait
 python3 "$HERE/overlay_captions.py" "$OUT"
-ffmpeg -y -v error -framerate 24 -i "$OUT/c_%04d.png" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart "$HERE/../neeg4speed-film.mp4"
+ffmpeg -y -v error -framerate 24 -i "$OUT/c_%04d.png" -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -movflags +faststart "$HERE/../neeg4speed-film.mp4"
 echo "wrote $HERE/../neeg4speed-film.mp4"
