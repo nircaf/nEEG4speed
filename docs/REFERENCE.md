@@ -221,9 +221,13 @@ Reading segment metadata from Python: `pyarrow.parquet.read_metadata(path).metad
 
 ## Performance notes
 
-* **Segment-local processing.** EEG channels that are not staging candidates are notch-filtered, band-passed and
-  resampled only over the selected segment ±300 s, on the same sample grid as the full recording. This cuts
-  preprocessing by about 4× on 19-channel overnight data. `--exact` turns it off.
+* **Segment-local processing.** Channels that staging does not read (EEG that is not a staging candidate, the
+  candidates' unfiltered rows, EMG/EOG that staging cannot pick, misc channels) are notch-filtered, band-passed and
+  resampled only over the selected segment ±300 s, on the same sample grid as the full recording. The ECG stays
+  full-length. This cuts preprocessing by about 4× on 19-channel overnight data and sleep staging by about 1.7× on
+  PSG. `--exact` turns it off.
+* **Staging concurrency.** The whole-night resample of the channels staging shares runs at the same time as each
+  candidate's own filter and resample.
 * **Profiling.** `NEEG4SPEED_PROFILE=1` prints stage timings with resident and peak memory, and `NEEG4SPEED_CLEAN_PROFILE=1`
   breaks the cleaning steps down further.
 

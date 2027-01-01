@@ -260,9 +260,11 @@ text round trips and text variants (tab, whitespace, `#` header lines, time colu
 
 ## Segment-local processing (default) and `--exact`
 
-The sleep pipeline uses only the staging channels (central EEG, EOG, EMG) over the whole night. Every other EEG
-channel is used only inside the selected segment. By default nEEG4speed notch-filters, band-passes and resamples those
-channels over the segment ±300 s, not over the whole recording (`NEEG4SPEED_DEFER_PAD` sets the padding in seconds):
+Over the whole night the sleep pipeline needs only what staging reads: each candidate electrode's own filtered row,
+the EOG/EMG channels staging can pick (`EOG+`, `LOC`, `ROC`, `EMG1+`, `EMG2+`) and the ECG. Every other channel (other
+EEG, the candidates' unfiltered rows, EMG/EOG channels staging does not use, misc channels) is used only inside the
+selected segment. By default nEEG4speed processes those channels over the segment ±300 s, not over the whole recording
+(`NEEG4SPEED_DEFER_PAD` sets the padding in seconds). The ECG stays on the full-length path, so R-peaks are unchanged:
 
 - **Filters.** The FIR filters reach about 7 s, so inside the window their output equals the full-length output.
 - **Resampling.** The window starts on a whole second and its FFT padding is chosen congruent to the full-length
@@ -281,6 +283,14 @@ channels, rejected epochs, R-peaks, segment choice) was identical in every case.
 | 120 s | – | – | 4.9e-8 |
 | **300 s (default)** | 5e-10 | 4e-6 to 1.1e-5 (edge samples) | ≤ 2e-7 |
 | `--exact` | 0 | 0 | 0 |
+
+Since the staging candidates' unfiltered rows and the non-EEG channels were added to the segment-local set, on
+real PSG (HMC, 3 nights, light sleep) the cleaned segment differs from `--exact` by at most 7e-5 relative (the level the
+default mode already had on the same nights), EOG/EMG columns by at most 2e-5 (slow drift that the 0.5 Hz high-pass
+leaves is resampled differently in a window; a wider pad does not reduce it), the HEP by at most 5e-8, and R-peaks not
+at all. Staging on one 7-hour night took 2.5 s instead of 4.5 s on one thread, and 1.1 to 1.5 s instead of 2.1 s on 4.
+The network metrics of the brain-heart tables threshold a connectivity graph, so they can flip under such differences;
+use `--exact` when those must match Python.
 
 In the head-to-head benchmark ([bench/results.md](bench/results.md)) the default mode takes 9.5 s on SYN2 (2.5 h,
 19 EEG channels), against 14.2 s with `--exact` and 69 s for Python. Peak memory is 1.7 GiB, against 1.8 GiB and

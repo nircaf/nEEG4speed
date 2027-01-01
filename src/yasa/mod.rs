@@ -199,6 +199,10 @@ pub struct StagingOutcome {
     /// final (start_sec, end_sec): longest segment, end capped at start + 1200
     pub segment: Option<(i64, i64)>,
     pub failure: Option<FailureReason>,
+    /// Lazy staging only: the candidate rows left empty in `raw_staged` as (row index, row at the
+    /// input rate, 256 Hz), and the unit scale prep_for_yasa applies for the chosen electrode.
+    pub lazy_rows: Vec<(usize, Vec<f64>)>,
+    pub lazy_scale: f64,
 }
 
 /// `minimum_usable_streak = max(10, int(os.environ.get("HEP_MINIMUM_USABLE_STREAK_EPOCHS", "15")))`
@@ -240,7 +244,17 @@ impl StagingOutcome {
 
 /// Same as [`stage_and_select`] but takes the Raw by value (avoids one full copy). No logging.
 pub fn stage_and_select_owned(raw: Raw, stage: &str, n1_duration_min: u32) -> Result<StagingOutcome> {
+    stage_and_select_lazy(raw, stage, n1_duration_min, false)
+}
+
+/// [`stage_and_select_owned`]; with `lazy`, the rows of the non-chosen candidate electrodes are
+/// not resampled over the whole recording: they are left empty in `raw_staged` and returned at
+/// the input rate in `lazy_rows` (see [`prep::prep_for_yasa_many_lazy`]). Staging, predictions and
+/// the selected segment are identical.
+pub fn stage_and_select_lazy(raw: Raw, stage: &str, n1_duration_min: u32, lazy: bool) -> Result<StagingOutcome> {
     let mut out = StagingOutcome {
+        lazy_rows: vec![],
+        lazy_scale: 1.0,
         eog_name: None,
         emg_name: None,
         candidates: vec![],
@@ -276,7 +290,7 @@ pub fn stage_and_select_owned(raw: Raw, stage: &str, n1_duration_min: u32) -> Re
     out.candidates = YASA_EEG_PRIORITY.iter().filter(|c| available.iter().any(|a| a == *c)).map(|s| s.to_string()).collect();
     let targets = target_stages(stage);
 
-    let preps = prep::prep_for_yasa_many(&raw, &out.candidates);
+    let preps = prep::prep_for_yasa_many_lazy(&raw, &out.candidates, lazy);
     let evaluated: Vec<(CandidateResult, Option<Raw>)> = out
         .candidates
         .par_iter()
@@ -371,6 +385,18 @@ pub fn stage_and_select_owned(raw: Raw, stage: &str, n1_duration_min: u32) -> Re
     out.stage_segments = if stage == "W" { selection::wake_segments(&smooth, EPOCH_SEC) } else { vec![seg] };
     out.predicted_stages = Some(predicted);
     out.smooth_stages = Some(smooth);
+    if lazy {
+        let ci = raw.idx(out.chosen.as_deref().unwrap_or_default());
+        out.lazy_scale = ci.and_then(|i| prep::detect_scale(&raw.data[i])).map(|(_, s)| s).unwrap_or(1.0);
+        let mut raw = raw;
+        for c in &out.candidates {
+            if let Some(i) = raw.idx(c) {
+                if Some(i) != ci {
+                    out.lazy_rows.push((i, std::mem::take(&mut raw.data[i])));
+                }
+            }
+        }
+    }
     if stage != "W" && out.stage_segments.is_empty() {
         out.failure = Some(FailureReason::NoContinuous);
         return Ok(out);

@@ -112,7 +112,7 @@ pub fn load_and_preprocess(path: &Path) -> Result<Raw> {
 static EXACT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// `--exact`: process every channel over the whole recording, exactly like the Python reference
-/// (bit-identical outputs). Default: segment-local processing of the non-staging EEG channels.
+/// (bit-identical outputs). Default: segment-local processing of the channels staging does not use.
 pub fn set_exact(on: bool) {
     EXACT.store(on, std::sync::atomic::Ordering::Relaxed);
 }
@@ -124,8 +124,9 @@ fn defer_pad_s() -> f64 {
     std::env::var("NEEG4SPEED_DEFER_PAD").ok().and_then(|v| v.parse().ok()).unwrap_or(300.0)
 }
 
-/// EEG channels that staging does not use: kept unfiltered at the native rate and processed only
-/// around the selected segment (same steps, same order as the full-length path).
+/// Channels that staging does not use (non-candidate EEG, EMG/EOG it cannot pick, misc, ...): kept
+/// unfiltered at the native rate and processed only around the selected segment (same steps, same
+/// order as the full-length path).
 struct Deferred {
     raw: Raw,
     /// channel types before renaming (they decide the filter picks and stim resampling, as in the full path)
@@ -211,7 +212,7 @@ impl Deferred {
     }
 }
 
-/// `load_and_preprocess`, but with the non-staging EEG channels deferred (see [`Deferred`]).
+/// `load_and_preprocess`, but with the channels staging does not use deferred (see [`Deferred`]).
 /// Falls back to the full path (`None`) with `--exact`, a non-integer sampling rate, no staging
 /// candidate or nothing to defer.
 fn load_and_preprocess_split(path: &Path) -> Result<(Raw, Option<Deferred>)> {
@@ -229,7 +230,16 @@ fn load_and_preprocess_split(path: &Path) -> Result<(Raw, Option<Deferred>)> {
     let types_pre = raw.ch_types.clone();
     channels::rename_channels(&mut raw)?; // names and types only
     let is_cand = |n: &str| crate::yasa::YASA_EEG_PRIORITY.contains(&n);
-    let defer: Vec<bool> = (0..raw.n_channels()).map(|i| raw.ch_types[i] == ChType::Eeg && !is_cand(&raw.ch_names[i])).collect();
+    // Staging reads only the candidate EEG rows, the ECG channel (name check; the HEP also needs its
+    // whole-length R-peaks to stay exact) and the EOG/EMG channels resolve_eog_emg can pick. Every
+    // other channel is used only inside the selected segment, so it is deferred. Stim channels stay
+    // on the full path (they are resampled differently).
+    let staging_only = |n: &str| {
+        let l = n.to_lowercase();
+        is_cand(n) || l.contains("ecg") || l.contains("ekg") || ["EOG+", "LOC", "ROC", "EMG1+", "EMG2+"].contains(&n)
+    };
+    let defer: Vec<bool> =
+        (0..raw.n_channels()).map(|i| raw.ch_types[i] != ChType::Stim && !staging_only(&raw.ch_names[i])).collect();
     let n_cand = raw.ch_names.iter().filter(|c| is_cand(c) && channels::CONFIG.eeg_channels.contains(*c)).count();
     let k = sf / 256.0;
     let pow2_rate = k >= 1.0 && k.fract() == 0.0 && (k as usize).is_power_of_two();
@@ -269,6 +279,55 @@ fn load_and_preprocess_split(path: &Path) -> Result<(Raw, Option<Deferred>)> {
         .filter_map(|(i, c)| crate::yasa::prep::detect_scale(&full.data[i]).map(|(_, s)| (c.clone(), s)))
         .collect();
     Ok((full, Some(Deferred { raw: dr, types_pre: dtypes, notch, names, scales })))
+}
+
+/// `raw_staged.crop(start, end)`, rebuilding the rows lazy staging left empty (the non-chosen
+/// candidate electrodes) from their full-length 256 Hz rows: the same scale and 256 -> 100 Hz
+/// resample as prep_for_yasa, on a padded window aligned with the full-length output grid (as for
+/// the deferred channels, [`Deferred::segment`]).
+fn crop_filling_lazy_rows(staged: Raw, mut rows: Vec<(usize, Vec<f64>)>, scale: f64, start: f64, end: f64) -> Result<Raw> {
+    use crate::dsp::resample::{aligned_window_npads, resample_npads};
+    use rayon::prelude::*;
+    if rows.is_empty() {
+        return staged.crop(start, end);
+    }
+    rows.sort_by_key(|r| r.0);
+    let mut staged = staged;
+    let mut meta = vec![];
+    for &(i, _) in rows.iter().rev() {
+        anyhow::ensure!(staged.data[i].is_empty(), "lazy staging: row {i} was computed");
+        staged.data.remove(i);
+        meta.push((i, staged.ch_names.remove(i), staged.ch_types.remove(i)));
+    }
+    meta.reverse();
+    let mut seg = staged.crop(start, end)?;
+    let sf = 256.0;
+    let n256 = rows[0].1.len();
+    let t0 = (start - defer_pad_s()).floor().max(0.0);
+    let s0 = (t0 * sf).round() as usize;
+    let s1 = (((end + defer_pad_s()).ceil() * sf).round() as usize).min(n256);
+    let pads = aligned_window_npads(n256, s1 - s0, 25, 64).ok_or_else(|| anyhow!("window resample alignment"))?;
+    let data: Vec<Vec<f64>> = rows
+        .par_iter()
+        .with_max_len(1)
+        .map(|(_, r)| {
+            let w: Vec<f64> = r[s0..s1].iter().map(|v| v * scale).collect();
+            resample_npads(&w, 100.0, 256.0, pads)
+        })
+        .collect();
+    drop(rows);
+    let n = data.len();
+    let w = Raw { data, ch_names: (0..n).map(|i| format!("lazy{i}")).collect(), ch_types: vec![ChType::Eeg; n], sfreq: 100.0 };
+    let w = w.crop(start - t0, end - t0)?;
+    if w.n_times() != seg.n_times() {
+        anyhow::bail!("segment-local processing: length mismatch ({} vs {}); rerun with --exact", seg.n_times(), w.n_times());
+    }
+    for ((i, name, t), row) in meta.into_iter().zip(w.data) {
+        seg.data.insert(i, row);
+        seg.ch_names.insert(i, name);
+        seg.ch_types.insert(i, t);
+    }
+    Ok(seg)
 }
 
 #[derive(Default, Clone, serde::Serialize)]
@@ -673,7 +732,9 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     ctx.ls("Stage 5/6: running YASA sleep staging and searching for a valid segment.", Some(pid), fp, "INFO");
 
     let tp = Instant::now();
-    let mut st = stages::stage(raw, stage, cfg.n1_duration_min)?;
+    // default mode: the non-chosen staging candidates are resampled only around the segment
+    let lazy = !EXACT.load(std::sync::atomic::Ordering::Relaxed) && raw.sfreq == 256.0;
+    let mut st = stages::stage_lazy(raw, stage, cfg.n1_duration_min, lazy)?;
     crate::logging::stage_time("sleep staging", tp.elapsed().as_secs_f64());
     let staging_outcome = std::mem::replace(&mut st.outcome, empty_outcome());
     ctx.log.debug(&format!("[{stage}] [patient={pid}] timing: yasa staging {:.2}s", tp.elapsed().as_secs_f64()));
@@ -757,8 +818,7 @@ fn process_file(ctx: &Ctx, pid: &str, file: &Path) -> Result<FileOutcome> {
     let (start, end) = (longest.0, longest.1.min(longest.0 + 1200.0));
 
     let res: Result<Segment> = (|| {
-        let seg = sel.raw_staged.crop(start, end)?;
-        drop(sel.raw_staged);
+        let seg = crop_filling_lazy_rows(sel.raw_staged, sel.lazy_rows, sel.lazy_scale, start, end)?;
         let td = Instant::now();
         let seg = match deferred.take() {
             Some(d) => d.merge(seg, d.segment(start, end, &sel.electrode)?)?, // frees the native-rate rows
@@ -850,6 +910,8 @@ fn empty_outcome() -> crate::yasa::StagingOutcome {
         stage_segments: vec![],
         segment: None,
         failure: None,
+        lazy_rows: vec![],
+        lazy_scale: 1.0,
     }
 }
 

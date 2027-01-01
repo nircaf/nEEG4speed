@@ -69,37 +69,82 @@ fn filtered_eeg_row(raw: &Raw, ci: usize) -> Result<Vec<f64>> {
 
 /// `prep_for_yasa(raw.copy(), eeg_name)` exactly: returns None when the amplitude is <= 0.
 pub fn prep_for_yasa(raw: &Raw, eeg_name: &str) -> Result<Option<Raw>> {
+    prep_for_yasa_skip(raw, eeg_name, &[])
+}
+
+/// [`prep_for_yasa`] that leaves the rows in `skip` empty (not scaled, not resampled); the
+/// row of `eeg_name` itself is always computed. Every other row is bit-identical.
+fn prep_for_yasa_skip(raw: &Raw, eeg_name: &str, skip: &[usize]) -> Result<Option<Raw>> {
     let ci = raw.idx(eeg_name).ok_or_else(|| anyhow::anyhow!("{eeg_name} not in raw"))?;
     let scale = match detect_scale(&raw.data[ci]) {
         Some((_, s)) => s,
         None => return Ok(None),
     };
     let filt = filtered_eeg_row(raw, ci)?;
-    let mut out = raw.clone();
+    let mut out = clone_without(raw, skip);
     out.data.par_iter_mut().for_each(|row| row.iter_mut().for_each(|v| *v *= scale));
     out.data[ci] = filt;
     out.resample(100.0);
     Ok(Some(out))
 }
 
+/// `raw.clone()` with the rows in `skip` left empty (an empty row stays empty through resample).
+fn clone_without(raw: &Raw, skip: &[usize]) -> Raw {
+    Raw {
+        data: raw.data.iter().enumerate().map(|(i, r)| if skip.contains(&i) { Vec::new() } else { r.clone() }).collect(),
+        ch_names: raw.ch_names.clone(),
+        ch_types: raw.ch_types.clone(),
+        sfreq: raw.sfreq,
+    }
+}
+
 /// `prep_for_yasa` for several candidates at once; bit-identical to calling [`prep_for_yasa`]
 /// per candidate, but the resampling of the non-candidate rows is shared between candidates
 /// whose detected scale is 1 (x * 1.0 == x, so the resampled rows are identical).
 pub fn prep_for_yasa_many(raw: &Raw, candidates: &[String]) -> Vec<Result<Option<Raw>>> {
+    prep_for_yasa_many_lazy(raw, candidates, false)
+}
+
+/// [`prep_for_yasa_many`]; with `lazy`, the rows of the candidate electrodes are left empty in
+/// every output except each candidate's own (filtered) row. Staging reads only that row (plus
+/// EOG/EMG), so predictions are unchanged; the caller rebuilds the other candidates' rows for the
+/// selected segment only. Every row that is computed is bit-identical to the non-lazy path.
+pub fn prep_for_yasa_many_lazy(raw: &Raw, candidates: &[String], lazy: bool) -> Vec<Result<Option<Raw>>> {
+    let skip: Vec<usize> = if lazy { candidates.iter().filter_map(|c| raw.idx(c)).collect() } else { vec![] };
     let scales: Vec<Option<f64>> =
         candidates.par_iter().map(|c| raw.idx(c).and_then(|i| detect_scale(&raw.data[i])).map(|(_, s)| s)).collect();
     let need_base = scales.iter().any(|s| *s == Some(1.0));
-    let base: Option<Raw> = if need_base {
-        let mut b = raw.clone();
-        b.resample(100.0);
-        Some(b)
-    } else {
-        None
-    };
+    // The shared base (every non-skipped row at 100 Hz) and each candidate's own filtered row are
+    // independent: compute them concurrently (same operations, same results).
+    let (base, own): (Option<Raw>, Vec<Option<Result<Vec<f64>>>>) = rayon::join(
+        || {
+            need_base.then(|| {
+                let mut b = clone_without(raw, &skip);
+                b.resample(100.0);
+                b
+            })
+        },
+        || {
+            candidates
+                .par_iter()
+                .zip(scales.par_iter())
+                .map(|(c, s)| {
+                    (*s == Some(1.0)).then(|| -> Result<Vec<f64>> {
+                        let ci = raw.idx(c).unwrap();
+                        let filt = filtered_eeg_row(raw, ci)?;
+                        let mut one = Raw { data: vec![filt], ch_names: vec![c.clone()], ch_types: vec![ChType::Eeg], sfreq: raw.sfreq };
+                        one.resample(100.0);
+                        Ok(one.data.pop().unwrap())
+                    })
+                })
+                .collect()
+        },
+    );
     candidates
         .par_iter()
         .zip(scales.par_iter())
-        .map(|(c, s)| -> Result<Option<Raw>> {
+        .zip(own.into_par_iter())
+        .map(|((c, s), own)| -> Result<Option<Raw>> {
             match s {
                 None => {
                     if raw.idx(c).is_none() {
@@ -109,14 +154,11 @@ pub fn prep_for_yasa_many(raw: &Raw, candidates: &[String]) -> Vec<Result<Option
                 }
                 Some(s) if *s == 1.0 => {
                     let ci = raw.idx(c).unwrap();
-                    let filt = filtered_eeg_row(raw, ci)?;
-                    let mut one = Raw { data: vec![filt], ch_names: vec![c.clone()], ch_types: vec![ChType::Eeg], sfreq: raw.sfreq };
-                    one.resample(100.0);
                     let mut out = base.as_ref().unwrap().clone();
-                    out.data[ci] = one.data.pop().unwrap();
+                    out.data[ci] = own.unwrap()?;
                     Ok(Some(out))
                 }
-                Some(_) => prep_for_yasa(raw, c),
+                Some(_) => prep_for_yasa_skip(raw, c, &skip),
             }
         })
         .collect()

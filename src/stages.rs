@@ -21,6 +21,9 @@ pub struct StagingOk {
     /// Candidate segments in seconds (before "longest, capped to 1200 s").
     pub segments: Vec<(f64, f64)>,
     pub lon_len: usize,
+    /// lazy staging: rows left empty in `raw_staged`, at 256 Hz, and the unit scale to apply
+    pub lazy_rows: Vec<(usize, Vec<f64>)>,
+    pub lazy_scale: f64,
 }
 
 pub struct Staging {
@@ -58,7 +61,12 @@ pub struct HepOut {
 }
 
 pub fn stage(raw: Raw, stage: &str, n1_duration_min: u32) -> Result<Staging> {
-    let mut o = crate::yasa::stage_and_select_owned(raw, stage, n1_duration_min)?;
+    stage_lazy(raw, stage, n1_duration_min, false)
+}
+
+/// [`stage`]; with `lazy`, see [`crate::yasa::stage_and_select_lazy`].
+pub fn stage_lazy(raw: Raw, stage: &str, n1_duration_min: u32, lazy: bool) -> Result<Staging> {
+    let mut o = crate::yasa::stage_and_select_lazy(raw, stage, n1_duration_min, lazy)?;
     let results = o
         .results
         .iter()
@@ -77,6 +85,8 @@ pub fn stage(raw: Raw, stage: &str, n1_duration_min: u32) -> Result<Staging> {
             segments: o.stage_segments_f64(),
             preds: o.predicted_stages.as_ref().map(|p| crate::yasa::stages_to_strings(p)).unwrap_or_default(),
             raw_staged,
+            lazy_rows: std::mem::take(&mut o.lazy_rows),
+            lazy_scale: o.lazy_scale,
         }),
         _ => None,
     };
