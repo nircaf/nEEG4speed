@@ -113,7 +113,13 @@ about 3e-15 come from the HEP stage's own reductions.
    was rejected by one side only on 3 of 20 HMC wake nights (up to 2 % in that 2-second stretch of the cleaned
    segment). The thresholds themselves agree to 6e-16. Such a recording has effectively one EEG channel; treat it
    as failed cleaning.
-9. **Output container.** The cleaned segments are written as Parquet (one float64 column per channel, plus
+9. **Exactly constant windows in the feature step.** `eeg_data_to_features` computes each 5 s window's mean power
+   frequency as `sum(p * f) / sum(p)`. Where the cleaned EEG is exactly constant for a whole window (seen at the
+   start of an HMC hour), Python's PSD is exactly 0 and the ratio is 0/0 = NaN, which makes the channel's
+   `mean_mpf` NaN. The same stretch in nEEG4speed's cleaned data varies in the last bit (the cleaned hours agree
+   to 2e-13), so its PSD is about 1e-40 and the mean is finite. Given Python's own cleaned data, nEEG4speed's
+   features are bit-identical, NaN included.
+10. **Output container.** The cleaned segments are written as Parquet (one float64 column per channel, plus
    key-value metadata for sfreq, types and source) instead of pickled `mne.io.Raw` objects.
    `validation/pickle_to_segment_parquet.py` converts existing pickles, so Rust can resume from or re-run HEP on
    segments that Python produced.
@@ -221,6 +227,20 @@ and by the `neeg4speed recordings` CLI.
 
   Those differences came from the 1e-15 cleaning differences propagating through higher moments. Since the
   `np_sum` / FFT fixes, the FEAT-001 row is **bit-identical** (all 314 columns, worst relative diff 0). Channel means of zero-mean cleaned EEG are rounding noise, so they are scored relative to the channel standard deviation (worst 2.5e-16).
+
+* **Real PSG, whole nights** (10 HMC nights, 73 h, 78 one-hour chunks; `bench/hmc/rec.json`): 59 of 78 chunks agree
+  within 6.5e-8 relative (median 6e-12). In the other 19, a cleaning decision is taken at the 13th to 16th digit,
+  and each of the 19 was traced with `dump_clean_intermediates.py` and `clean_check`:
+
+  | Cause | Chunks | Signature | Python under 1e-13 input noise |
+  |---|---:|---|---|
+  | PyPREP HF-noise degeneracy (item 5): Python flags one channel after re-referencing | 8 | every channel's noisiness agrees to 12-13 digits | flag gone in 4 of 4 runs (HMC025 h5, HMC057 h7) and 3 of 4 (HMC057 h6) |
+  | Three channels rebuilt from the fourth (item 8): one AutoReject epoch on its threshold | 8 | thresholds agree to 4-6e-16; the epoch's peak-to-peak equals the threshold to 4e-16 | tie: not decidable |
+  | Cleaned hour agrees to 2e-13, a feature divides 0 by 0 or counts on a threshold (item 9) | 3 | NaN `mean_mpf` in Python only; PSWE counts differ by a few events | – |
+
+  With 16+ EEG channels these ties are rare; PSG with four EEG channels, two of them often rebuilt, hits them in
+  about a quarter of the hours. Speed on the same 10 nights: Python 2609 s, nEEG4speed 405 s (6.4×), CPU 2767 s
+  against 709 s, peak memory 2.0 GiB against 1.2 GiB.
 
 ## Research tables written by the pipeline
 

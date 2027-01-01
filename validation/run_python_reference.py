@@ -54,7 +54,22 @@ def main():
     ap.add_argument('--no-dump', action='store_true', help='plain run (no intermediate capture), for timing')
     ap.add_argument('--stage-times', action='store_true',
                     help='with --no-dump: also time the pipeline stages (outermost call wins) and print them')
+    ap.add_argument('--ransac-seed', type=int, default=0,
+                    help='seed PyPREP RANSAC (unseeded in the pipeline) like nEEG4speed does; -1 leaves it unseeded')
     a = ap.parse_args()
+    if a.ransac_seed >= 0:
+        # edf_cleaning creates NoisyChannels(raw) with random_state=None, so RANSAC (on with 16+ EEG channels)
+        # draws from an OS-seeded RNG and Python does not even reproduce itself. nEEG4speed uses numpy's
+        # MT19937 with seed 0; give Python the same stream so the two can be compared.
+        import numpy as _np
+        import pyprep.find_noisy_channels as _fnc
+        _orig_find = _fnc.NoisyChannels.find_all_bads
+
+        def _seeded_find(self, *args, **kw):
+            if kw.get('ransac', self.ransac):
+                self.random_state = _np.random.RandomState(a.ransac_seed)
+            return _orig_find(self, *args, **kw)
+        _fnc.NoisyChannels.find_all_bads = _seeded_find
     edf_root = os.path.abspath(a.edf_root)
     dump = os.path.abspath(a.dump or os.path.join(a.workdir, 'py_dump'))
     os.makedirs(dump, exist_ok=True)

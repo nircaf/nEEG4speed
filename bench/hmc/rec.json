@@ -1,0 +1,695 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "ram_gib": 16,
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "python_packages": "{'mne': '1.13.2', 'yasa': '0.6.5', 'pyprep': '0.9.0', 'autoreject': '0.5.2', 'neurokit2': '0.3.0', 'numpy': '2.1.3', 'scipy': '1.15.3'}",
+  "neeg4speed": "neeg4speed 0.1.0",
+  "neeg4speed_lapack": "numpy/scipy OpenBLAS"
+ },
+ "repeats": 1,
+ "date": "2027-01-01",
+ "workloads": [
+  {
+   "workload": "recordings",
+   "project": "HMC10",
+   "stage": "whole recording",
+   "recordings": 10,
+   "hours": 72.73916666666668,
+   "python": {
+    "wall_s": 2608.570296943999,
+    "cpu_s": 2767.167833,
+    "peak_mib": 2071.6640625,
+    "compute_s": 2599.745628595352,
+    "runs": [
+     {
+      "wall_s": 2608.570296943999,
+      "cpu_s": 2767.167833,
+      "peak_mib": 2071.6640625,
+      "compute_s": 2599.745628595352
+     }
+    ]
+   },
+   "neeg4speed": {
+    "wall_s": 404.8544919220003,
+    "cpu_s": 708.5530910000001,
+    "peak_mib": 1195.2421875,
+    "runs": [
+     {
+      "wall_s": 404.8544919220003,
+      "cpu_s": 708.5530910000001,
+      "peak_mib": 1195.2421875
+     }
+    ]
+   },
+   "neeg4speed_1thread": {
+    "wall_s": 584.7429743489993,
+    "cpu_s": 713.406966,
+    "peak_mib": 1081.23828125,
+    "runs": [
+     {
+      "wall_s": 584.7429743489993,
+      "cpu_s": 713.406966,
+      "peak_mib": 1081.23828125
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_1.parquet",
+      "n_values": 109,
+      "max_rel": 0.03152009916650122,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_2.parquet",
+      "n_values": 94,
+      "max_rel": 0.06375290875585155,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_3.parquet",
+      "n_values": 89,
+      "max_rel": 0.048555132380528145,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_4.parquet",
+      "n_values": 94,
+      "max_rel": 1.3230264740851653e-14,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_5.parquet",
+      "n_values": 99,
+      "max_rel": 0.008039945286245674,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_6.parquet",
+      "n_values": 84,
+      "max_rel": 1.7135491872523272e-14,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_7.parquet",
+      "n_values": 89,
+      "max_rel": 0.3772862062232988,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC001-001.edf_3600_8.parquet",
+      "n_values": 79,
+      "max_rel": 7.010105017138231,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_1.parquet",
+      "n_values": 109,
+      "max_rel": 0.11329643983283011,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_2.parquet",
+      "n_values": 84,
+      "max_rel": 1.8411459651616085e-09,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_3.parquet",
+      "n_values": 114,
+      "max_rel": 7.143126670280084e-16,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_4.parquet",
+      "n_values": 83,
+      "max_rel": 3.814502821632216e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_5.parquet",
+      "n_values": 86,
+      "max_rel": 1.846184006290572e-09,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_6.parquet",
+      "n_values": 83,
+      "max_rel": 9.989147626138317e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_7.parquet",
+      "n_values": 80,
+      "max_rel": 1.7458889759382422e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC009-001.edf_3600_8.parquet",
+      "n_values": 106,
+      "max_rel": 2.690593225320579e-15,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_1.parquet",
+      "n_values": 83,
+      "max_rel": 1.1848142323259308e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_10.parquet",
+      "n_values": 85,
+      "max_rel": 2.2297444642485305e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_2.parquet",
+      "n_values": 81,
+      "max_rel": 2.9273308949858096e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_3.parquet",
+      "n_values": 89,
+      "max_rel": 8.9084189128752e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_4.parquet",
+      "n_values": 85,
+      "max_rel": 9.722892965695265e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_5.parquet",
+      "n_values": 81,
+      "max_rel": 0.02762430939226531,
+      "bit_identical": false,
+      "discrete_equal": false
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_6.parquet",
+      "n_values": 81,
+      "max_rel": 4.081919377891416,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_7.parquet",
+      "n_values": 87,
+      "max_rel": 1.213130993461576e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_8.parquet",
+      "n_values": 81,
+      "max_rel": 2.783167827419754,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC017-001.edf_3600_9.parquet",
+      "n_values": 83,
+      "max_rel": 1.4838414939247436e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_1.parquet",
+      "n_values": 89,
+      "max_rel": 2.5987991290460894e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_2.parquet",
+      "n_values": 85,
+      "max_rel": 5.40040598948766e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_3.parquet",
+      "n_values": 83,
+      "max_rel": 7.045168386098476e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_4.parquet",
+      "n_values": 84,
+      "max_rel": 2.5119432127904694e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_5.parquet",
+      "n_values": 95,
+      "max_rel": 2.0274355104662707,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_6.parquet",
+      "n_values": 82,
+      "max_rel": 7.458194764082352e-13,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_7.parquet",
+      "n_values": 86,
+      "max_rel": 1.464334350994057e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_8.parquet",
+      "n_values": 87,
+      "max_rel": 2.3304003242653484,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC025-001.edf_3600_9.parquet",
+      "n_values": 93,
+      "max_rel": 1.5026851267889131e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC033-001.edf_3600_1.parquet",
+      "n_values": 74,
+      "max_rel": 6.634887028310148e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC033-001.edf_3600_2.parquet",
+      "n_values": 79,
+      "max_rel": 2.80222469963475e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC033-001.edf_3600_3.parquet",
+      "n_values": 77,
+      "max_rel": 2.0852541609255615e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC033-001.edf_3600_4.parquet",
+      "n_values": 77,
+      "max_rel": 3.0768785250194816e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC033-001.edf_3600_5.parquet",
+      "n_values": 80,
+      "max_rel": 2.0198363306761194e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_1.parquet",
+      "n_values": 94,
+      "max_rel": 9.562683980141263e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_2.parquet",
+      "n_values": 97,
+      "max_rel": 2.48667199697688e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_3.parquet",
+      "n_values": 98,
+      "max_rel": 8.534555127008576e-13,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_4.parquet",
+      "n_values": 119,
+      "max_rel": 2.6775799680410714e-15,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_5.parquet",
+      "n_values": 97,
+      "max_rel": 9.430826436697327e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_6.parquet",
+      "n_values": 109,
+      "max_rel": 0.06118103656738344,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC041-001.edf_3600_7.parquet",
+      "n_values": 99,
+      "max_rel": 1.1187662881508073e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_1.parquet",
+      "n_values": 14,
+      "max_rel": 2.355136748914248e-16,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_2.parquet",
+      "n_values": 9,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_3.parquet",
+      "n_values": 9,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_4.parquet",
+      "n_values": 9,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_5.parquet",
+      "n_values": 9,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_6.parquet",
+      "n_values": 9,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC049-001.edf_3600_7.parquet",
+      "n_values": 11,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_1.parquet",
+      "n_values": 107,
+      "max_rel": 7.77866973500307e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_2.parquet",
+      "n_values": 86,
+      "max_rel": 1.901664374028698e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_3.parquet",
+      "n_values": 93,
+      "max_rel": 2.6021252952385005e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_4.parquet",
+      "n_values": 86,
+      "max_rel": 6.485155864744032e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_5.parquet",
+      "n_values": 91,
+      "max_rel": 9.185355087453877e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_6.parquet",
+      "n_values": 89,
+      "max_rel": 13.011690492000525,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC057-001.edf_3600_7.parquet",
+      "n_values": 75,
+      "max_rel": 3.1328569727047415,
+      "bit_identical": false,
+      "discrete_equal": false
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_1.parquet",
+      "n_values": 90,
+      "max_rel": 1.168263185987412e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_2.parquet",
+      "n_values": 86,
+      "max_rel": 3.832753820873558e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_3.parquet",
+      "n_values": 104,
+      "max_rel": 0.021433241588676332,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_4.parquet",
+      "n_values": 93,
+      "max_rel": 4.871792930429496e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_5.parquet",
+      "n_values": 83,
+      "max_rel": 0.00395256916996046,
+      "bit_identical": false,
+      "discrete_equal": false
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_6.parquet",
+      "n_values": 88,
+      "max_rel": 6.275712581121477e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_7.parquet",
+      "n_values": 92,
+      "max_rel": 3.7199197997169775e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_8.parquet",
+      "n_values": 102,
+      "max_rel": 2.2563819968483216e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC065-001.edf_3600_9.parquet",
+      "n_values": 93,
+      "max_rel": 5.098970787588782e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_1.parquet",
+      "n_values": 84,
+      "max_rel": 0.010362694300518146,
+      "bit_identical": false,
+      "discrete_equal": false
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_2.parquet",
+      "n_values": 84,
+      "max_rel": 2.3161674646527066e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_3.parquet",
+      "n_values": 83,
+      "max_rel": 8.935500057540566e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_4.parquet",
+      "n_values": 77,
+      "max_rel": 4.592520654971701e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_5.parquet",
+      "n_values": 9,
+      "max_rel": 0.0,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_6.parquet",
+      "n_values": 80,
+      "max_rel": 1.9387908773539e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_7.parquet",
+      "n_values": 84,
+      "max_rel": 1.212766717870983e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "recording features",
+      "subject": "HMC073-001.edf_3600_8.parquet",
+      "n_values": 88,
+      "max_rel": 2.0406769219000536,
+      "bit_identical": false,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 78,
+     "worst_max_rel": 13.011690492000525,
+     "all_discrete_equal": false,
+     "values_compared": 6319
+    }
+   }
+  }
+ ]
+}
