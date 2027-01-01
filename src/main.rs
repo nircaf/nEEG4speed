@@ -45,6 +45,13 @@ struct HepArgs {
     /// `_process_patient_worker(apply_ica=True)`), written to hep_ica/ and features/ica/.
     #[arg(long)]
     ica: bool,
+    /// With --ica: also write a corrected-ICLabel ICA HEP to hep_ica_corrected/ (same ICA fit).
+    /// The Python worker's ICLabel step never excludes anything: its label names ('muscle',
+    /// 'eye', ...) do not match mne_icalabel's ('muscle artifact', 'eye blink', ...). The corrected
+    /// mode also removes components labelled muscle artifact / eye blink / heart beat / line noise /
+    /// channel noise with probability > 0.5. hep_ica/ stays identical to Python.
+    #[arg(long, requires = "ica")]
+    ica_corrected: bool,
     /// Disable the patient-specific cardiac field artifact removal (ps-CFAR) that is applied to
     /// the EEG before HEP averaging by default. Without it hep/ holds only the uncleaned,
     /// Python-identical HEP; with it the uncleaned HEP is kept as kind `hep_raw`.
@@ -393,6 +400,7 @@ fn main() -> Result<()> {
                     skip_hep,
                     features: !skip_features,
                     ica: hep.ica,
+                    ica_corrected: hep.ica_corrected,
                     cfar: !hep.no_cfar,
                     hep_opts: hep_opts.clone(),
                     pswe: hep.pswe_opts()?,
@@ -443,6 +451,7 @@ fn main() -> Result<()> {
                     skip_hep: false,
                     features: true,
                     ica: hep.ica,
+                    ica_corrected: hep.ica_corrected,
                     cfar: !hep.no_cfar,
                     hep_opts: hep_opts.clone(),
                     pswe: hep.pswe_opts()?,

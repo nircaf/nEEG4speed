@@ -357,6 +357,8 @@ pub fn write_ica_features(fd: &FeatureDirs, pid: &str, rep: &crate::ica::IcaRepo
         );
     }
     t.push("excluded", "", Col::Bool((0..n).map(|i| rep.excluded.contains(&i)).collect()));
+    t.push("iclabel_artefact_corrected", "", Col::Bool((0..n).map(|i| rep.iclabel_inds_corrected.contains(&i)).collect()));
+    t.push("excluded_corrected", "", Col::Bool((0..n).map(|i| rep.excluded_corrected.contains(&i)).collect()));
     let meta = vec![
         ("neeg4speed.ica_method".to_string(), rep.method.clone()),
         ("neeg4speed.ica_applied".to_string(), rep.applied.to_string()),

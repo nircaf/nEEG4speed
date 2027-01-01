@@ -13,8 +13,13 @@
 //!    The Python worker then keeps components whose label is in
 //!    {'muscle', 'eye', 'heart', 'line_noise', 'channel_noise'}. mne_icalabel's labels are
 //!    'muscle artifact', 'eye blink', 'heart beat', 'line noise', 'channel noise', so no label
-//!    ever matches and ICLabel never adds an exclusion. This is reproduced as is (the labels and
-//!    probabilities are still reported).
+//!    ever matches and ICLabel never adds an exclusion. (Had one matched, the worker's
+//!    `max(prob) > 0.5` would raise, since `prob` is a scalar, and fall back to ECG-only.) This is
+//!    reproduced as is (the labels and probabilities are still reported).
+//!    Corrected mode (`--ica-corrected`, written next to the identical one): a component is also
+//!    excluded when its ICLabel class is one of mne_icalabel's artefact classes ('muscle
+//!    artifact', 'eye blink', 'heart beat', 'line noise', 'channel noise') with probability > 0.5,
+//!    which is what the Python worker intended.
 //! 6. Fallback: no ECG component -> exclude `argmax(|scores|)`; `ica.apply(raw)` with the union.
 //!
 //! Any error in steps 1-6 is caught like Python's outer `except`: the raw is returned unchanged.
@@ -73,6 +78,10 @@ pub struct IcaReport {
     pub iclabel_error: Option<String>,
     /// Components removed by `ica.apply` (sorted).
     pub excluded: Vec<usize>,
+    /// Corrected mode: ICLabel artefact components (real class names, probability > 0.5).
+    pub iclabel_inds_corrected: Vec<usize>,
+    /// Corrected mode: ECG components plus `iclabel_inds_corrected` (sorted).
+    pub excluded_corrected: Vec<usize>,
     /// The `[ICA] ...` lines Python prints, in order.
     pub messages: Vec<String>,
     pub fit: Option<IcaFit>,
@@ -114,6 +123,18 @@ fn average_reference(data: &mut [Vec<f64>], picks: &[usize]) {
 
 struct Decision {
     excluded: Vec<usize>,
+    excluded_corrected: Vec<usize>,
+}
+
+/// mne_icalabel's artefact classes (what the Python worker meant by its `exclude_labels`).
+pub const ICLABEL_ARTEFACT_CLASSES: [&str; 5] = ["muscle artifact", "eye blink", "heart beat", "line noise", "channel noise"];
+/// Probability a label must exceed to be excluded (the worker's `max(prob) > 0.5`).
+pub const ICLABEL_THRESHOLD: f32 = 0.5;
+
+/// Corrected ICLabel rule: components whose class is an mne_icalabel artefact class with
+/// probability > 0.5 (what the Python worker's `exclude_labels` loop intended).
+pub fn corrected_iclabel_selection(labels: &[String], max_proba: &[f32]) -> Vec<usize> {
+    (0..labels.len()).filter(|&i| ICLABEL_ARTEFACT_CLASSES.contains(&labels[i].as_str()) && max_proba[i] > ICLABEL_THRESHOLD).collect()
 }
 
 fn run(raw: &Raw, pid: &str, rep: &mut IcaReport) -> Result<Option<Decision>> {
@@ -195,6 +216,7 @@ fn run(raw: &Raw, pid: &str, rep: &mut IcaReport) -> Result<Option<Decision>> {
                     break;
                 }
             }
+            rep.iclabel_inds_corrected = corrected_iclabel_selection(&labels, &maxp);
             rep.iclabel_labels = labels.clone();
             rep.iclabel_max_proba = maxp;
             rep.iclabel_proba = proba;
@@ -250,9 +272,13 @@ fn run(raw: &Raw, pid: &str, rep: &mut IcaReport) -> Result<Option<Decision>> {
         rep.messages.push(format!("[ICA] {pid}: no artifact components identified."));
     }
     rep.excluded = excl.clone();
+    let mut excl_c: Vec<usize> = ecg_inds.iter().chain(rep.iclabel_inds_corrected.iter()).copied().collect();
+    excl_c.sort_unstable();
+    excl_c.dedup();
+    rep.excluded_corrected = excl_c.clone();
     rep.fit = Some(ica);
     rep.t_total = t0.elapsed().as_secs_f64();
-    Ok(Some(Decision { excluded: excl }))
+    Ok(Some(Decision { excluded: excl, excluded_corrected: excl_c }))
 }
 
 /// `_apply_ica_ecg_removal(raw, patient_id)`: returns the cleaned raw (EEG channels replaced by
@@ -280,6 +306,85 @@ pub fn apply_ica_ecg_removal(mut raw: Raw, patient_id: &str) -> (Raw, IcaReport)
     }
     rep.t_total = t0.elapsed().as_secs_f64();
     (raw, rep)
+}
+
+/// One ICA fit, two reconstructions: the Python-identical one and the corrected-ICLabel one
+/// (`None` when ICA was skipped or failed, as the input is then returned unchanged by both).
+pub fn apply_ica_ecg_removal_both(raw: Raw, patient_id: &str) -> (Raw, Option<Raw>, IcaReport) {
+    let mut rep = IcaReport { patient_id: patient_id.to_string(), method: "picard".into(), ..Default::default() };
+    let t0 = Instant::now();
+    let mut py = raw.clone();
+    let mut corr = None;
+    match run(&raw, patient_id, &mut rep) {
+        Ok(Some(d)) => {
+            let ica = rep.fit.as_ref().unwrap();
+            let eeg: Vec<usize> = raw.picks_of(ChType::Eeg);
+            let rows: Vec<&[f64]> = eeg.iter().map(|&i| raw.data[i].as_slice()).collect();
+            if !d.excluded.is_empty() {
+                for (&i, row) in eeg.iter().zip(ica.pick_sources(&rows, &d.excluded)) {
+                    py.data[i] = row;
+                }
+                rep.applied = true;
+            }
+            let mut c = raw.clone();
+            if !d.excluded_corrected.is_empty() {
+                for (&i, row) in eeg.iter().zip(ica.pick_sources(&rows, &d.excluded_corrected)) {
+                    c.data[i] = row;
+                }
+            }
+            corr = Some(c);
+            let lab: Vec<String> = rep.iclabel_inds_corrected.iter().map(|&i| format!("'{}'", rep.iclabel_labels[i])).collect();
+            rep.messages.push(format!(
+                "[ICA] {patient_id}: corrected ICLabel components: {:?} (labels: [{}]); corrected total removed: {:?}",
+                rep.iclabel_inds_corrected,
+                lab.join(", "),
+                rep.excluded_corrected
+            ));
+        }
+        Ok(None) => {}
+        Err(e) => {
+            rep.error = Some(e.to_string());
+            rep.messages.push(format!("[ICA] Error during ICA for {patient_id}: {e}"));
+        }
+    }
+    rep.t_total = t0.elapsed().as_secs_f64();
+    (py, corr, rep)
+}
+
+fn hep_result(mut raw: Raw, patient_id: &str, fd: &hep::FileData) -> Result<HepResult> {
+    let out = hep::process_and_invert_hep(&mut raw, &fd.rpeaks, hep::HEP_MINMAX, None)?;
+    Ok(HepResult {
+        patient_id: patient_id.to_string(),
+        hep_data: out.hep.mean,
+        times: out.hep.times,
+        ch_names: out.hep.ch_names,
+        rpeaks: fd.rpeaks.clone(),
+        n_rpeaks_detected: fd.n_detected,
+        ecg_hep: out.ecg.mean,
+        ecg_times: out.ecg.times,
+        ecg_ch_names: out.ecg.ch_names,
+        log: fd.log.clone(),
+        flipped_channels: out.flipped,
+        n_total_windows: out.hep.n_valid_windows,
+        n_kept_windows: out.hep.n_kept_windows,
+        sfreq: raw.sfreq,
+    })
+}
+
+/// ICA HEP with both ICLabel modes from one fit: (Python-identical, corrected, report).
+pub fn process_patient_ica_both(mut raw: Raw, patient_id: &str) -> Result<(Option<HepResult>, Option<HepResult>, Option<IcaReport>)> {
+    hep::drop_non_eeg_channels(&mut raw);
+    let fd = match hep::process_file_data(&mut raw, None)? {
+        Some(f) => f,
+        None => return Ok((None, None, None)),
+    };
+    let (py, corr, rep) = apply_ica_ecg_removal_both(raw, patient_id);
+    let a = hep_result(py, patient_id, &fd)?;
+    let b = match corr {
+        Some(c) => Some(hep_result(c, patient_id, &fd)?),
+        None => None,
+    };
+    Ok((Some(a), b, Some(rep)))
 }
 
 /// `_process_patient_worker((f_path, patient_id, True, group))` on a loaded raw, also returning
@@ -316,4 +421,25 @@ pub fn process_patient_ica_detailed(mut raw: Raw, patient_id: &str) -> Result<(O
 /// worker caught an exception (and returns None).
 pub fn process_patient_ica(raw: Raw, patient_id: &str) -> Result<Option<HepResult>> {
     Ok(process_patient_ica_detailed(raw, patient_id)?.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn python_names_never_match_iclabel_classes() {
+        // the Python worker's set, none of which is an mne_icalabel class
+        for l in ["muscle", "eye", "heart", "line_noise", "channel_noise"] {
+            assert!(!ICLABEL_CLASSES.contains(&l));
+        }
+    }
+
+    #[test]
+    fn corrected_selection_uses_real_classes_and_threshold() {
+        let labels: Vec<String> = ["brain", "eye blink", "heart beat", "muscle artifact", "other", "line noise", "channel noise"].map(String::from).to_vec();
+        let p = [0.9, 0.8, 0.51, 0.5, 0.95, 0.7, 0.2];
+        // muscle at exactly 0.5 and channel noise at 0.2 stay; brain and other are never removed
+        assert_eq!(corrected_iclabel_selection(&labels, &p), vec![1, 2, 5]);
+    }
 }

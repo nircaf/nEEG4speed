@@ -108,6 +108,18 @@ Note: the Python worker excludes ICLabel labels in `{'muscle', 'eye', 'heart', '
 'channel_noise'}`, but mne_icalabel returns `'muscle artifact'`, `'eye blink'`, `'heart beat'`,
 `'line noise'`, `'channel noise'`. No label ever matches, so ICLabel never adds an exclusion in Python.
 The port reproduces this; the labels and probabilities are still reported in `IcaReport`.
+(Had a label matched, the worker's `max(prob) > 0.5` would raise, since `prob` is a scalar, and the
+worker would fall back to ECG-only, so the intended ICLabel step never ran in Python. Reported by
+Saber Graf.)
+
+Corrected mode: `--ica --ica-corrected` also writes `hep_ica_corrected/` and
+`features/hep/*_hep_ica_corrected_features.parquet` from the same ICA fit, removing in addition every
+component whose ICLabel class is `'muscle artifact'`, `'eye blink'`, `'heart beat'`, `'line noise'`
+or `'channel noise'` with probability > 0.5 (the worker's intent). `hep_ica/` stays identical to
+Python (checked byte for byte with and without the flag). The ICA component table gains
+`iclabel_artefact_corrected` and `excluded_corrected`. To measure the effect on a cohort:
+`python validation/compare_ica_iclabel.py OUT --stage W` (per patient: extra components removed and
+their labels; per channel: RMS change of the HEP, change of the 200-400 ms mean, correlation).
 
 Reference: `validation/ica_reference.py` (runs the real worker with spies), compared by
 `src/bin/ica_check.rs`. Results (all four test segments, Python-cleaned pickles at 256 Hz):

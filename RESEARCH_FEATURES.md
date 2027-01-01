@@ -44,6 +44,8 @@ Python quirks the ports keep (see `VALIDATION.md`): in `compute_brain_heart_coup
 never produces connectivity columns (`spectral_connectivity` is bound to the `SpectralConnectivity`
 class and always raises). The ICA worker's ICLabel exclusion never matches, because
 `mne_icalabel` labels are 'muscle artifact', 'eye blink', ..., not 'muscle', 'eye', ...
+`--ica-corrected` adds a corrected variant next to it (`hep_ica_corrected/`, feature prefix
+`hepicacorrected_`) that removes ICLabel artefact components with probability > 0.5.
 
 ## Schemas
 

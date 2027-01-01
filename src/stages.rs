@@ -111,6 +111,14 @@ pub fn hep_ica(raw: Raw, patient_id: &str) -> Result<(Option<HepOut>, Option<cra
     }
 }
 
+/// ICA HEP in both ICLabel modes from one fit: (Python-identical, corrected, report).
+pub fn hep_ica_both(raw: Raw, patient_id: &str) -> Result<(Option<HepOut>, Option<HepOut>, Option<crate::ica::IcaReport>)> {
+    match crate::ica::process_patient_ica_both(raw, patient_id) {
+        Ok((a, b, rep)) => Ok((a.map(hep_out), b.map(hep_out), rep)),
+        Err(e) => bail!("{e}"),
+    }
+}
+
 fn hep_out(r: crate::hep::HepResult) -> HepOut {
     let (removed, pct, skipped) = r.rpeak_log_values();
     HepOut {
