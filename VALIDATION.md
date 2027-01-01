@@ -80,7 +80,31 @@ about 3e-15 come from the HEP stage's own reductions.
 4. **CPU-dependent numpy kernels.** numpy's `exp` (SVML), its dot product (the OpenBLAS AVX-512 kernel) and its FMA
    use depend on the CPU. The Rust code reproduces the AVX-512, FMA-enabled behaviour. On older CPUs, Python itself
    would differ from these results at the ulp level.
-5. **Output container.** The cleaned segments are written as Parquet (one float64 column per channel, plus
+5. **PyPREP's high-frequency-noise z-score on low-passed recordings.** The z-score divides each channel's
+   "noisiness" (the ratio of its >50 Hz to <50 Hz amplitude) by the spread across channels. On PSG recorded with an
+   acquisition low-pass (the HMC sleep-staging set has ~1e-9 of its power above 50 Hz) and with few EEG channels,
+   the re-referenced channels can have noisiness values that agree to 13 digits. The spread is then rounding noise
+   and so are the z-scores: scaling the input by 1 + 1e-12, which the pipeline cancels when it standardises each
+   channel, moves Python's own z for one channel from 6.45 (flagged bad) to -0.10. Whether a channel is flagged is
+   therefore decided by the last bits of a filter sum, in Python too. nEEG4speed treats a spread smaller than
+   1e-9 of the median as "no outlier" (z = 0). This changes nothing on recordings where PyPREP's answer is
+   reproducible, and it is why some HMC nights differed from Python before the guard (up to 4 % in the cleaned
+   segment, from a channel that only one side interpolated).
+6. **R-peaks on clipped beats.** `clean_ecg_high_fidelity` clips samples beyond 5 SD, which gives very tall
+   R-waves a flat top. `correct_peaks` then takes the argmax of (ECG minus its moving average) over that plateau,
+   where several samples can hold exactly the same value, so the choice rests on the last bit of the
+   band-pass. That band-pass's `lfilter_zi` is a 4x4 solve that a 0.5 Hz cut-off makes ill-conditioned: the
+   pure-Rust LU differs from numpy's LAPACK by ~1e-12, which moved one beat by 1-5 samples on 2 of 20 HMC nights.
+   With `NEEG4SPEED_NUMPY_OPENBLAS` set, the filter goes through numpy's own `dgesv` and the R-peaks, the ECG and
+   the HEP are bit-identical to Python on those nights. `bench/benchmark.py` sets both OpenBLAS variables when
+   numpy and scipy are installed.
+7. **Every EEG channel flagged bad.** With only four EEG channels (typical PSG), `fix_bad_eeg_channels` can
+   flag all of them. MNE's `interpolate_bads` then has no good channel to interpolate from and returns zeros
+   without an error; PyPREP finds every channel flat, fails on an empty reference-channel pick, and
+   `clean_mne_raw` continues with the zeros. nEEG4speed does the same, so such a subject's cleaned EEG is all
+   zeros in both (2 of 20 HMC nights). This is how the Python pipeline behaves, not a sensible result: treat
+   these subjects as failed cleaning.
+8. **Output container.** The cleaned segments are written as Parquet (one float64 column per channel, plus
    key-value metadata for sfreq, types and source) instead of pickled `mne.io.Raw` objects.
    `validation/pickle_to_segment_parquet.py` converts existing pickles, so Rust can resume from or re-run HEP on
    segments that Python produced.

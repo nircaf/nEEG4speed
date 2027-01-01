@@ -330,8 +330,14 @@ pub fn find_all_bads(inp: &NoisyInput, ransac: bool, rng: Option<&mut RandomStat
         let nmed = nanmedian(&noisiness);
         let dev: Vec<f64> = noisiness.iter().map(|v| (v - nmed).abs()).collect();
         let nsd = np_median(&dev) * MAD_TO_SD;
+        // Degenerate spread. On recordings with (almost) nothing above 50 Hz, e.g. PSG low-passed at
+        // acquisition, and after average re-referencing of a few channels, every channel's noisiness can
+        // agree to ~13 digits. Then nsd is rounding noise and the z-scores are noise / noise: PyPREP's
+        // decision flips when the input is scaled by 1 + 1e-12 (see VALIDATION.md). No channel is an
+        // outlier in that case, so z = 0. An exactly zero spread is left as in PyPREP (inf / nan).
+        let degenerate = nsd > 0.0 && nsd <= 1e-9 * nmed.abs();
         for (k, &i) in uidx.iter().enumerate() {
-            hf_z[i] = (noisiness[k] - nmed) / nsd;
+            hf_z[i] = if degenerate { 0.0 } else { (noisiness[k] - nmed) / nsd };
         }
     }
     let hf_mask: Vec<bool> = hf_z.iter().map(|z| z.is_nan() || *z > 5.0).collect();

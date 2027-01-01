@@ -89,6 +89,10 @@ pub fn prep_pipeline(
     unusable.extend(nd.bad_by_flat.iter().cloned());
     unusable.extend(nd.bad_by_snr.iter().cloned());
     let ref_idx: Vec<usize> = (0..n).filter(|&i| !unusable.contains(&names[i])).collect();
+    if ref_idx.is_empty() {
+        // raw.get_data(picks=reference_channels) with an empty list
+        bail!("No appropriate channels found for the given picks (array([], dtype='<U2'))");
+    }
     // cumulative noisy dict (keys in get_bads order) + bad_all
     let keys = [
         "bad_by_nan",

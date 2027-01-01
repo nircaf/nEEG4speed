@@ -5,7 +5,7 @@ use super::xqrs;
 use crate::dsp::numeric::{np_mean, np_median, np_std};
 use super::npops::savgol_filter_interp;
 use super::npops::butter_exact as butter;
-use crate::dsp::scipy_signal::{filtfilt, find_peaks, median_filter, PeakOpts};
+use crate::dsp::scipy_signal::{find_peaks, median_filter, PeakOpts};
 use anyhow::{bail, Result};
 
 /// Percentage of repetitive R-peaks above which the patient is flagged as "skipped" in the log.
@@ -23,11 +23,10 @@ fn check_wn(wn: &[f64]) -> Result<()> {
 
 /// `scipy.signal.filtfilt` (padtype='odd'): raises when len(x) <= padlen.
 pub fn filtfilt_checked(b: &[f64], a: &[f64], x: &[f64]) -> Result<Vec<f64>> {
-    let padlen = 3 * b.len().max(a.len());
-    if x.len() <= padlen {
-        bail!("The length of the input vector x must be greater than padlen, which is {padlen}.");
-    }
-    Ok(filtfilt(b, a, x))
+    // Same arithmetic as scipy; lfilter_zi goes through numpy's own LAPACK when NEEG4SPEED_NUMPY_OPENBLAS is
+    // set. The 0.5 Hz band-pass makes that 4x4 system ill-conditioned: the pure-Rust LU differs by ~1e-12,
+    // enough to move an R-peak on a clipped (flat-topped) beat, where correct_peaks picks among exact ties.
+    crate::features::nk::filtfilt_ba(b, a, x)
 }
 
 /// `bandpass_ecg(x, fs, lo=3, hi=40, order=4)`

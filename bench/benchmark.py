@@ -265,13 +265,24 @@ def main():
         sys.exit("set NEEG4SPEED_PY_REFERENCE to the Python reference pipeline's directory")
     os.makedirs(args.work, exist_ok=True)
     env = dict(os.environ)
+    # AutoReject's Bayesian optimisation solves a nearly singular system, so its thresholds depend on LAPACK's
+    # rounding (VALIDATION.md). Give nEEG4speed the same OpenBLAS builds numpy and scipy use, when present.
+    lapack = "nEEG4speed built-in"
+    import numpy as _np, scipy as _sp
+    for var, pkg, pat in (("NEEG4SPEED_NUMPY_OPENBLAS", _np, "numpy.libs/*openblas*.so*"),
+                          ("NEEG4SPEED_SCIPY_OPENBLAS", _sp, "scipy.libs/*openblas*.so*")):
+        hits = sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(pkg.__file__)), pat)))
+        if hits and var not in os.environ:
+            os.environ[var] = hits[0]
+            lapack = "numpy/scipy OpenBLAS"
     py_versions = subprocess.run([sys.executable, "-c", "import mne,yasa,pyprep,autoreject,neurokit2,numpy,scipy;"
                                   "print({m.__name__:m.__version__ for m in (mne,yasa,pyprep,autoreject,neurokit2,numpy,scipy)})"],
                                  capture_output=True, text=True).stdout.strip()
     results = {
         "machine": {"cpu": cpu_name(), "cores": os.cpu_count(), "ram_gib": round(psutil.virtual_memory().total / 2**30),
                     "os": platform.platform(), "python": platform.python_version(), "python_packages": py_versions,
-                    "neeg4speed": subprocess.run([args.bin, "--version"], capture_output=True, text=True).stdout.strip()},
+                    "neeg4speed": subprocess.run([args.bin, "--version"], capture_output=True, text=True).stdout.strip(),
+                    "neeg4speed_lapack": lapack},
         "repeats": args.repeats, "date": time.strftime("%Y-%m-%d"), "workloads": [],
     }
     for spec in args.run:

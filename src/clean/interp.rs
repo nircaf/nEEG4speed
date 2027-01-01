@@ -143,8 +143,12 @@ pub fn interpolate_bads_raw(
     let (_r, origin) = fit_sphere_to_headshape(pos)?;
     let good_idx: Vec<usize> = picks.iter().copied().filter(|i| !bad_idx.contains(i)).collect();
     if good_idx.is_empty() {
-        // MNE: _pick_data_channels on an empty selection -> ValueError("No appropriate channels found for the given picks")
-        bail!("No appropriate channels found for the given picks (every EEG channel is bad)");
+        // MNE with every EEG channel bad: the interpolation matrix from zero good channels is empty, so each bad
+        // channel becomes all zeros, without an error (checked against MNE 1.13).
+        for &b in &bad_idx {
+            data[b].iter_mut().for_each(|v| *v = 0.0);
+        }
+        return Ok(true);
     }
     let sub = |i: &usize| {
         let l = pos.loc[*i];
