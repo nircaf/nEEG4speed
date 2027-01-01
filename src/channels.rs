@@ -131,6 +131,12 @@ static MONTAGE_NAMES: Lazy<Vec<String>> = Lazy::new(|| {
     v["ch_names"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_lowercase()).collect()
 });
 
+/// True for a standard 10-05 electrode label (case-insensitive), e.g. `c3`, `fpz`, `po7`.
+pub fn is_montage_name(name: &str) -> bool {
+    let l = name.to_lowercase();
+    MONTAGE_NAMES.iter().any(|m| *m == l) || CONFIG.eeg_channels.iter().any(|c| c.to_lowercase() == l)
+}
+
 pub fn rename_channels(raw: &mut Raw) -> anyhow::Result<()> {
     if try_block(raw).is_err() {
         crate::say!("Error in rename_channels, proceeding without renaming. Error details:");

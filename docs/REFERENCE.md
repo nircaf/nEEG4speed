@@ -38,6 +38,9 @@ neeg4speed run a.edf b.edf -o out --stage N3,R,W,light_sleep --jobs 2
 
 # also compute the ICA variant of the HEP (slower: picard ICA per patient)
 neeg4speed run EDF_Format/MyStudy -o out --stage light_sleep --ica
+# ... plus the corrected-ICLabel variant from the same ICA fit (hep_ica_corrected/; hep_ica/ stays Python-identical)
+neeg4speed run EDF_Format/MyStudy -o out --stage W --ica --ica-corrected
+python validation/compare_ica_iclabel.py out --stage W     # how much the corrected mode changes the HEP
 
 # whole-recording cleaning + feature extraction (edf_cleaning.py): one row per file / 60-min chunk
 neeg4speed recordings EDF_Format/MyStudy -o out --jobs 4
@@ -69,6 +72,12 @@ neeg4speed stats -f out -c clinical.csv -g diagnosis --stage W --include '^(pswe
 
 # PSWE detection parameters (run / features): defaults shown
 neeg4speed run ... --pswe-threshold 6 --pswe-min-duration 5 --pswe-window 2:1 --pswe-frequency median --pswe-min-channels 0
+
+# live analysis while recording: LSL, a growing EDF/BDF/CSV, TCP, stdin; every --step s over the last --window s
+neeg4speed stream lsl:type=EEG --stage --serve                      # dashboard at http://127.0.0.1:8765
+neeg4speed stream follow:/data/psg/tonight.edf --stage -o tonight --pick C4-M1,E1-M2,Chin,ECG
+neeg4speed stream listen:9000 --format f32 --channels Fz,Cz,Pz,ECG --sfreq 250 --jsonl
+neeg4speed stream replay:night.edf --speed 0 --stage                # whole night as fast as possible
 
 # cap CPU use on a shared server (global flag)
 neeg4speed --threads 8 run ...

@@ -254,6 +254,63 @@ enum Cmd {
         #[arg(short, long, default_value = "neeg4speed_output")]
         out: PathBuf,
     },
+    /// Analyse a live EEG / PSG stream (or any subset of its channels) as the data arrive: rolling
+    /// band power, spectral and quality measures per channel, heart rate and HRV from ECG, EOG/EMG
+    /// activity, a provisional sleep stage every 30 s, and alerts (flat, artefact, line noise, heart
+    /// rate). Writes windows.jsonl, stream_features.parquet and the recording itself
+    /// (recording.vhdr), and serves a live dashboard with --serve.
+    ///
+    /// Sources: replay:FILE (any readable recording, real-time pacing), follow:FILE (an EDF/BDF or
+    /// CSV still being written, e.g. by a PSG system), - (stdin), tcp:HOST:PORT, listen:PORT, and
+    /// lsl:type=EEG / lsl:name=... (Lab Streaming Layer, needs liblsl).
+    Stream {
+        /// Where the data come from (see above).
+        source: String,
+        #[arg(short, long, default_value = "neeg4speed_stream")]
+        out: PathBuf,
+        /// Analysis window (s).
+        #[arg(long, default_value_t = 30.0)]
+        window: f64,
+        /// A new window every STEP seconds.
+        #[arg(long, default_value_t = 5.0)]
+        step: f64,
+        /// Keep only these channels (comma list).
+        #[arg(long, value_delimiter = ',')]
+        pick: Option<Vec<String>>,
+        /// Channel roles when the names do not say it, e.g. `--types EXG1=ecg,EXG2=eog,Chin=emg`.
+        #[arg(long, value_delimiter = ',')]
+        types: Vec<String>,
+        /// Channel names of a stream that carries none (headerless CSV, float32).
+        #[arg(long, value_delimiter = ',')]
+        channels: Option<Vec<String>>,
+        /// Encoding on stdin / TCP: csv or f32 (little-endian float32, channel-interleaved).
+        #[arg(long, default_value = "csv")]
+        format: String,
+        /// replay: playback speed (1 = real time, 0 = as fast as possible).
+        #[arg(long, default_value_t = 1.0)]
+        speed: f64,
+        /// Provisional sleep staging (YASA model) every 30 s once 5 min of EEG are in.
+        #[arg(long)]
+        stage: bool,
+        /// Mains frequency for the line-noise check (50 or 60).
+        #[arg(long)]
+        line_freq: Option<f64>,
+        /// Peak-to-peak (µV) above which an EEG window is flagged as artefact.
+        #[arg(long, default_value_t = 500.0)]
+        artefact_uv: f64,
+        /// Stop after this many seconds of data.
+        #[arg(long)]
+        duration: Option<f64>,
+        /// Serve the live dashboard, e.g. --serve 127.0.0.1:8765.
+        #[arg(long, num_args = 0..=1, default_missing_value = "127.0.0.1:8765")]
+        serve: Option<String>,
+        /// Print every window as one JSON line on stdout (for agents and pipes).
+        #[arg(long)]
+        jsonl: bool,
+        /// Do not save the incoming samples to recording.vhdr.
+        #[arg(long)]
+        no_record: bool,
+    },
     /// (Re)generate <out>/dashboard.html from existing results.
     Dashboard {
         #[arg(short, long, default_value = "neeg4speed_output")]
@@ -538,6 +595,51 @@ fn main() -> Result<()> {
                 println!("{}", f.display());
             }
             println!("Statistics written to {}", out.display());
+        }
+        Cmd::Stream { source, out, window, step, pick, types, channels, format, speed, stage, line_freq, artefact_uv, duration, serve, jsonl, no_record } => {
+            use neeg4speed::raw::ChType;
+            use neeg4speed::stream::{self, engine::EngineConfig, source};
+            let types = types
+                .iter()
+                .map(|kv| {
+                    let (k, v) = kv.split_once('=').ok_or_else(|| anyhow::anyhow!("--types wants NAME=TYPE, got {kv}"))?;
+                    let t = match v.trim().to_lowercase().as_str() {
+                        "eeg" => ChType::Eeg,
+                        "ecg" | "ekg" => ChType::Ecg,
+                        "eog" => ChType::Eog,
+                        "emg" => ChType::Emg,
+                        "misc" | "other" => ChType::Misc,
+                        o => anyhow::bail!("unknown channel type {o} (eeg, ecg, eog, emg, misc)"),
+                    };
+                    Ok((k.trim().to_string(), t))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            if !(window > 0.0 && step > 0.0) {
+                anyhow::bail!("--window and --step must be positive");
+            }
+            neeg4speed::logging::set_quiet(jsonl);
+            stream::run(stream::StreamConfig {
+                source: source::Options {
+                    spec: source,
+                    format: match format.as_str() {
+                        "csv" => source::WireFormat::Csv,
+                        "f32" | "float32" => source::WireFormat::F32,
+                        o => anyhow::bail!("--format must be csv or f32, got {o}"),
+                    },
+                    channels,
+                    sfreq: cli.sfreq,
+                    unit: cli.unit.clone(),
+                    speed,
+                },
+                out,
+                engine: EngineConfig { window_s: window, step_s: step, line_freq, stage, history_s: 3600.0, view_s: 10.0, artefact_uv },
+                pick,
+                types,
+                duration,
+                serve,
+                jsonl_stdout: jsonl,
+                record: !no_record,
+            })?;
         }
         Cmd::Dashboard { out, refresh } => {
             let p = dashboard::write(&out, refresh)?;

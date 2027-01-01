@@ -17,6 +17,7 @@
 - `neeg4speed run DIR -o OUT --stage N3,R,W --csv`
 - `neeg4speed cohort -o OUT`
 - `neeg4speed stats -f OUT -c clinical.csv -g diagnosis --covariates age,sex` (group statistics + report)
+- `neeg4speed stream lsl:type=EEG --jsonl` (live: one JSON per window; also follow:FILE, tcp:, listen:, -)
 - Results index: `OUT/manifest.json`
 
 ## Background

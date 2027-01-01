@@ -375,6 +375,47 @@ nEEG4speed is designed to be called by an agent with no prior knowledge of the o
 
 [AGENTS.md](AGENTS.md) has the task → command table and the reporting rules (for example, check `status` before using a subject's features). [llms.txt](llms.txt) is the short index.
 
+## Live streams
+
+`neeg4speed stream` analyses EEG or PSG while it is being recorded: a full montage, a sleep
+recording, or any subset of its channels (`--pick C3,C4,ECG`). Every `--step` seconds it analyses
+the last `--window` seconds of each channel.
+
+| source | reads |
+|---|---|
+| `lsl:type=EEG` / `lsl:name=MyAmp` | a Lab Streaming Layer stream (OpenBCI, BrainProducts, g.tec, Muse, OpenViBE, ...; needs liblsl, e.g. from `pip install pylsl`, path in `LSL_LIB`) |
+| `follow:night.edf` | an EDF/BDF or CSV that a PSG or EEG system is still writing |
+| `tcp:HOST:PORT` · `listen:PORT` · `-` | samples over TCP or stdin, as CSV rows or float32 (`--format f32 --channels ... --sfreq ...`) |
+| `replay:FILE` | any recording nEEG4speed reads, played back in real time (`--speed 0` = as fast as possible) |
+
+Channel roles come from the names: EEG (10-05 labels, also bipolar `C4-M1`, `EEG Fpz-Cz`), ECG,
+EOG (`LOC`, `E1`), EMG (`Chin`, `Leg`), and other PSG signals (flow, effort, SpO2) kept as is.
+Override with `--types EXG1=ecg,EXG2=eog`.
+
+Per window:
+- **EEG:** absolute and relative band power, total power, spectral entropy, Hjorth, aperiodic slope,
+  median frequency, theta/beta ratio and a line-noise ratio.
+- **ECG:** heart rate, RMSSD, SDNN and signal quality.
+- **EOG and EMG:** amplitude and band power.
+- **Sleep stage:** with `--stage`, a provisional stage every 30 s (the YASA model, on the last hour).
+- **Alerts:** flat channel, large-amplitude artefact, line noise, missing samples, heart rate out of range.
+
+```bash
+neeg4speed stream lsl:type=EEG --stage --serve              # live dashboard at http://127.0.0.1:8765
+neeg4speed stream follow:/data/psg/tonight.edf --stage -o tonight
+neeg4speed stream - --jsonl < samples.csv | my_agent        # one JSON object per window on stdout
+```
+
+Outputs in `-o` (default `neeg4speed_stream/`):
+- `windows.jsonl`: one object per window, written as it happens.
+- `stream_features.parquet`: a long table of every window.
+- `recording.vhdr`: the samples themselves, so `neeg4speed run` can process the session afterwards.
+- `stream_info.json` and `stream_summary.json`.
+
+A window takes about 10 ms for a 16-channel PSG at 512 Hz, so a whole night replays in seconds.
+
+![live dashboard](docs/img/stream-live.png)
+
 ## Commands
 
 | command | does |
@@ -387,6 +428,7 @@ nEEG4speed is designed to be called by an agent with no prior knowledge of the o
 | `stats` | join clinical data and compare groups: tests, effect sizes, ANCOVA, paired, correlations, FDR, Table 1, report |
 | `figures` · `dashboard` | regenerate figures, manifest and dashboard |
 | `convert` | EDF / BrainVision / text → CSV, BrainVision or Parquet |
+| `stream` | live analysis of an LSL / TCP / stdin stream or a file still being written; live dashboard (`--serve`) |
 
 Common flags: `--csv`, `--jobs N`, `--threads N`, `--dry-run`, `--no-cfar`, `--ica`, `--hep-windows 200-400,400-600`,
 `--hep-baseline=-200:-50`, `--sfreq`, `--unit`, `--reference-channels`, `-q`. The full reference is in [docs/REFERENCE.md](docs/REFERENCE.md).

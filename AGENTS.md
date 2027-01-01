@@ -37,6 +37,7 @@ No Python, no model downloads, no network access at run time.
 | one table across all runs / patients | `neeg4speed cohort -o OUT` |
 | group differences / clinical associations (needs a clinical CSV: id + group [+ covariates, scores]) | `neeg4speed stats -f OUT -c clinical.csv -g GROUPCOL [--covariates age,sex] [--correlate SCORE] [--pair-by SUBJECT]` → `OUT/stats/GROUPCOL/report.md`, `feature_stats.csv` |
 | to change HEP windows / baseline and recompute quickly | `neeg4speed features -o OUT --hep-windows 200-400,400-600 --hep-baseline=-200:-50` |
+| to analyse data while it is being recorded (LSL, TCP, stdin, a growing EDF) | `neeg4speed stream lsl:type=EEG --jsonl` (one JSON per window on stdout) · `follow:FILE` · `listen:PORT` · `--serve` for a dashboard |
 | a file in another format | `neeg4speed convert in.edf out.csv` (or `.vhdr`, `.parquet`) |
 | figures or the dashboard rebuilt | `neeg4speed figures -o OUT` · `neeg4speed dashboard -o OUT` |
 

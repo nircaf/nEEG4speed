@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nEEG4speed live</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#2a313c; --ink:#e6e8eb; --dim:#8b949e; --blue:#58c4dd; --red:#f06a6a; --amber:#f2b84b; --green:#5fc27e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  header { display:flex; align-items:center; gap:28px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:700; }
+  header h1 b { color:var(--blue); }
+  .kpi { display:flex; flex-direction:column; }
+  .kpi span { color:var(--dim); font-size:12px; }
+  .kpi strong { font-size:22px; font-variant-numeric:tabular-nums; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--green); margin-right:6px; animation:pulse 1.2s infinite; }
+  .ended .dot { background:var(--dim); animation:none; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  main { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap:14px; padding:14px 20px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; min-width:0; }
+  section h2 { font-size:13px; margin:0 0 8px; color:var(--dim); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  canvas { width:100%; display:block; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:13px; }
+  th, td { text-align:right; padding:4px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align:left; }
+  th { color:var(--dim); font-weight:600; }
+  td.flag { color:var(--amber); text-align:left; white-space:normal; }
+  .wide { grid-column: 1 / -1; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--dim); font-size:12px; margin-top:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  #alerts { max-height:180px; overflow:auto; font-size:13px; }
+  #alerts div { padding:3px 0; border-bottom:1px solid var(--line); color:var(--amber); }
+  #alerts div span { color:var(--dim); margin-right:8px; font-variant-numeric:tabular-nums; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header id="hdr">
+  <h1><b>n</b>EEG4speed live</h1>
+  <div class="kpi"><span>status</span><strong id="status"><i class="dot"></i>connecting</strong></div>
+  <div class="kpi"><span>recorded</span><strong id="secs">–</strong></div>
+  <div class="kpi"><span>heart rate</span><strong id="hr">–</strong></div>
+  <div class="kpi"><span>sleep stage (provisional)</span><strong id="stage">–</strong></div>
+  <div class="kpi"><span>compute per window</span><strong id="ms">–</strong></div>
+  <div class="kpi" style="flex:1"><span>source</span><strong id="src" style="font-size:14px;font-weight:500">–</strong></div>
+</header>
+<main>
+  <section><h2>signals · last seconds</h2><canvas id="traces" height="420"></canvas></section>
+  <section><h2>latest window</h2><div style="overflow:auto;max-height:440px"><table id="tbl"></table></div></section>
+  <section class="wide"><h2>relative band power · mean over EEG channels</h2><canvas id="bands" height="170"></canvas><div class="legend" id="blegend"></div></section>
+  <section><h2>heart rate (bpm)</h2><canvas id="hrc" height="150"></canvas></section>
+  <section><h2>hypnogram (provisional, updated every 30 s)</h2><canvas id="hyp" height="150"></canvas></section>
+  <section class="wide"><h2>alerts</h2><div id="alerts"><div style="color:var(--dim)">none</div></div></section>
+</main>
+<script>
+const BANDS = ["delta","theta","alpha","sigma","beta","gamma"];
+const BCOL = ["#3b6fd8","#2fa4a9","#5fc27e","#c9b43a","#e08a3c","#d9534f"];
+const TCOL = {eeg:"#58c4dd", ecg:"#f06a6a", eog:"#b48cf2", emg:"#f2b84b", misc:"#8b949e", stim:"#8b949e"};
+const STAGES = ["W","R","N1","N2","N3"];
+document.getElementById("blegend").innerHTML = BANDS.map((b,i)=>`<span><i style="background:${BCOL[i]}"></i>${b}</span>`).join("");
+
+function fit(c){ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; const h=+c.getAttribute("height"); if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d); c.height=Math.round(h*d);} const g=c.getContext("2d"); g.setTransform(d,0,0,d,0,0); return [g, r.width, h]; }
+function fmt(v,d=1){ return v==null||!isFinite(v) ? "–" : v.toFixed(d); }
+
+function drawTraces(s){
+  const [g,W,H]=fit(document.getElementById("traces")); g.clearRect(0,0,W,H);
+  const n=s.view.length; if(!n) return; const lane=H/n, left=86;
+  g.font="12px system-ui"; g.textBaseline="middle";
+  s.view.forEach((x,i)=>{
+    const y0=lane*(i+.5); g.fillStyle="#8b949e"; g.fillText(s.names[i],6,y0);
+    if(x.length<2) return;
+    let m=0; for(const v of x) m+=v; m/=x.length; let sd=0; for(const v of x) sd+=(v-m)*(v-m); sd=Math.sqrt(sd/x.length)||1;
+    const k=lane*0.42/(3*sd);
+    g.strokeStyle=TCOL[s.types[i]]||"#8b949e"; g.lineWidth=1.2; g.beginPath();
+    x.forEach((v,j)=>{ const px=left+(W-left-6)*j/(x.length-1), py=y0-(v-m)*k; j?g.lineTo(px,py):g.moveTo(px,py); });
+    g.stroke();
+  });
+}
+
+function drawBands(s){
+  const [g,W,H]=fit(document.getElementById("bands")); g.clearRect(0,0,W,H);
+  const n=s.t.length; if(n<2) return; const L=34,B=18;
+  g.fillStyle="#8b949e"; g.font="11px system-ui"; g.fillText("100%",0,8); g.fillText("0",22,H-B);
+  for(let k=5;k>=0;k--){
+    g.fillStyle=BCOL[k]; g.beginPath();
+    for(let j=0;j<n;j++){ let c=0; for(let q=0;q<=k;q++) c+=s.bands[j][q]||0; const px=L+(W-L)*j/(n-1), py=(H-B)*(1-Math.min(c,1)); j?g.lineTo(px,py):g.moveTo(px,py); }
+    g.lineTo(W,H-B); g.lineTo(L,H-B); g.closePath(); g.fill();
+  }
+  g.fillStyle="#8b949e"; g.fillText(`${fmt(s.t[0],0)} s`,L,H-4); const e=`${fmt(s.t[n-1],0)} s`; g.fillText(e,W-g.measureText(e).width,H-4);
+}
+
+function drawLine(id, t, y, col, lo, hi){
+  const [g,W,H]=fit(document.getElementById(id)); g.clearRect(0,0,W,H);
+  const pts=t.map((v,i)=>[v,y[i]]).filter(p=>p[1]!=null&&isFinite(p[1])); if(pts.length<2){ g.fillStyle="#8b949e"; g.fillText("no data yet",10,20); return; }
+  const L=34,B=16; const t0=t[0], t1=t[t.length-1]||t0+1;
+  let a=Math.min(lo,...pts.map(p=>p[1])), b=Math.max(hi,...pts.map(p=>p[1]));
+  g.strokeStyle="#2a313c"; g.fillStyle="#8b949e"; g.font="11px system-ui";
+  const Tp=8; [a,(a+b)/2,b].forEach(v=>{ const py=Tp+(H-B-Tp)*(1-(v-a)/(b-a)); g.beginPath(); g.moveTo(L,py); g.lineTo(W,py); g.stroke(); g.fillText(v.toFixed(0),0,py+4); });
+  g.strokeStyle=col; g.lineWidth=2; g.beginPath();
+  pts.forEach((p,j)=>{ const px=L+(W-L)*(p[0]-t0)/Math.max(t1-t0,1e-9), py=Tp+(H-B-Tp)*(1-(p[1]-a)/(b-a)); j?g.lineTo(px,py):g.moveTo(px,py); }); g.stroke();
+}
+
+function drawHyp(s){
+  const [g,W,H]=fit(document.getElementById("hyp")); g.clearRect(0,0,W,H);
+  const L=30,B=16, h=s.hypnogram; g.font="11px system-ui"; g.fillStyle="#8b949e";
+  STAGES.forEach((st,i)=>g.fillText(st,0,(H-B)*(i+.5)/5+4));
+  if(!h.length){ g.fillText("needs 5 min of EEG at > 80 Hz and --stage",L,20); return; }
+  const t0=h[0][0], t1=Math.max(h[h.length-1][0]+30,t0+30);
+  g.strokeStyle="#58c4dd"; g.lineWidth=2; g.beginPath();
+  h.forEach(([t,st],j)=>{ const i=Math.max(0,STAGES.indexOf(st)); const y=(H-B)*(i+.5)/5; const x0=L+(W-L)*(t-t0)/(t1-t0), x1=L+(W-L)*(t+30-t0)/(t1-t0); j?g.lineTo(x0,y):g.moveTo(x0,y); g.lineTo(x1,y); });
+  g.stroke();
+}
+
+function table(s){
+  const r=s.latest; if(!r) return;
+  const rows=r.channels.map(c=>{
+    let dom="–"; if(c.bands){ let bi=0; c.bands.forEach((b,i)=>{ if(b[2]>c.bands[bi][2]) bi=i; }); dom=`${c.bands[bi][0]} ${(100*c.bands[bi][2]).toFixed(0)}%`; }
+    const mf=c.eeg?fmt(c.eeg.median_frequency_hz,1):"–";
+    return `<tr><td>${c.name}</td><td style="color:${TCOL[c.type]}">${c.type}</td><td>${fmt(c.std_uv)}</td><td>${fmt(c.ptp_uv,0)}</td><td>${dom}</td><td>${mf}</td><td class="flag">${c.flags.join(", ")}</td></tr>`;
+  }).join("");
+  document.getElementById("tbl").innerHTML=`<tr><th>channel</th><th>type</th><th>SD µV</th><th>p-p µV</th><th>dominant band</th><th>median Hz</th><th>flags</th></tr>${rows}`;
+}
+
+async function tick(){
+  try{
+    const s=await (await fetch("state.json",{cache:"no-store"})).json();
+    document.getElementById("hdr").classList.toggle("ended", s.ended);
+    document.getElementById("status").innerHTML=`<i class="dot"></i>${s.ended?"ended":"live"}`;
+    const m=Math.floor(s.seconds/60), sec=Math.floor(s.seconds%60);
+    document.getElementById("secs").textContent=`${m}:${String(sec).padStart(2,"0")}`;
+    const r=s.latest;
+    document.getElementById("hr").textContent = r&&r.heart ? `${fmt(r.heart.heart_rate_bpm,0)} bpm` : "–";
+    const st=s.hypnogram.length? s.hypnogram[s.hypnogram.length-1][1] : "–";
+    document.getElementById("stage").textContent=st;
+    document.getElementById("ms").textContent = r ? `${fmt(r.compute_ms,1)} ms` : "–";
+    document.getElementById("src").textContent=`${s.source} · ${s.names.length} ch @ ${s.sfreq} Hz`;
+    drawTraces(s); drawBands(s); drawLine("hrc", s.t, s.hr, "#f06a6a", 50, 90); drawHyp(s); table(s);
+    const al=s.alerts.slice(-30).reverse();
+    document.getElementById("alerts").innerHTML = al.length ? al.map(([t,a])=>`<div><span>${fmt(t,0)} s</span>${a}</div>`).join("") : '<div style="color:var(--dim)">none</div>';
+  }catch(e){ document.getElementById("status").innerHTML='<i class="dot"></i>disconnected'; }
+  setTimeout(tick, 500);
+}
+tick();
+</script>
+</body>
+</html>
