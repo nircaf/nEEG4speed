@@ -198,7 +198,7 @@ def compare_stage(rust, pyw, project, stage):
         flipped = sorted(set(hep[hep.flipped].channel))
         checks.append({"output": "HEP waveform", "subject": pid, "n_values": int(P.size), "max_rel": rel(R, P),
                        "max_abs_v": float(np.nanmax(np.abs(R - P))) if P.size and R.shape == P.shape else None, "bit_identical": bool(np.array_equal(R, P, equal_nan=True)),
-                       "discrete_equal": chans == info["ch_names"] and flipped == sorted(info["flipped"])})
+                       "discrete_equal": (R.size == 0 and P.size == 0) or (chans == info["ch_names"] and flipped == sorted(info["flipped"]))})
         checks.append({"output": "ECG-locked average", "subject": pid, "n_values": int(pecg.size), "max_rel": rel(ecg, pecg),
                        "max_abs_v": float(np.nanmax(np.abs(ecg - pecg))) if pecg.size and ecg.shape == pecg.shape else None, "bit_identical": bool(np.array_equal(ecg, pecg, equal_nan=True)),
                        "discrete_equal": True})

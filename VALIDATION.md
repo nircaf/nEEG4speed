@@ -89,7 +89,9 @@ about 3e-15 come from the HEP stage's own reductions.
    therefore decided by the last bits of a filter sum, in Python too. nEEG4speed treats a spread smaller than
    1e-9 of the median as "no outlier" (z = 0). This changes nothing on recordings where PyPREP's answer is
    reproducible, and it is why some HMC nights differed from Python before the guard (up to 4 % in the cleaned
-   segment, from a channel that only one side interpolated).
+   segment, from a channel that only one side interpolated). On one HMC wake night Python's rounding flags a
+   channel that the guard does not. There, Python scaled by 1 + 1e-12 differs from unscaled Python by 1.9012 %,
+   exactly as much as nEEG4speed does.
 6. **R-peaks on clipped beats.** `clean_ecg_high_fidelity` clips samples beyond 5 SD, which gives very tall
    R-waves a flat top. `correct_peaks` then takes the argmax of (ECG minus its moving average) over that plateau,
    where several samples can hold exactly the same value, so the choice rests on the last bit of the
@@ -104,7 +106,14 @@ about 3e-15 come from the HEP stage's own reductions.
    `clean_mne_raw` continues with the zeros. nEEG4speed does the same, so such a subject's cleaned EEG is all
    zeros in both (2 of 20 HMC nights). This is how the Python pipeline behaves, not a sensible result: treat
    these subjects as failed cleaning.
-8. **Output container.** The cleaned segments are written as Parquet (one float64 column per channel, plus
+8. **Three of four EEG channels rebuilt from the fourth.** When `fix_bad_eeg_channels` flags three of a PSG's four
+   EEG channels, MNE rebuilds them from the one left, so all four become near-copies. PyPREP then fails, as in
+   Python, and AutoReject runs on channels whose epoch peak-to-peak values tie at the last bit. AutoReject's
+   thresholds are themselves epoch peak-to-peak values, so one epoch out of 600 sits exactly on its threshold and
+   was rejected by one side only on 3 of 20 HMC wake nights (up to 2 % in that 2-second stretch of the cleaned
+   segment). The thresholds themselves agree to 6e-16. Such a recording has effectively one EEG channel; treat it
+   as failed cleaning.
+9. **Output container.** The cleaned segments are written as Parquet (one float64 column per channel, plus
    key-value metadata for sfreq, types and source) instead of pickled `mne.io.Raw` objects.
    `validation/pickle_to_segment_parquet.py` converts existing pickles, so Rust can resume from or re-run HEP on
    segments that Python produced.
