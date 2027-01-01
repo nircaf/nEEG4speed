@@ -7,6 +7,9 @@ use crate::dsp::windows::get_window;
 
 /// Returns (freqs within [fmin, fmax], psd per row).
 pub fn psd_welch(rows: &[&[f64]], sfreq: f64, fmin: f64, fmax: f64) -> (Vec<f64>, Vec<Vec<f64>>) {
+    if rows.is_empty() {
+        return (vec![], vec![]);
+    }
     let n_times = rows[0].len();
     let n_fft = 2048usize;
     assert!(n_times >= n_fft, "n_fft is not allowed to be > n_times");

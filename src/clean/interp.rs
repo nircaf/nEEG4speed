@@ -142,6 +142,10 @@ pub fn interpolate_bads_raw(
     }
     let (_r, origin) = fit_sphere_to_headshape(pos)?;
     let good_idx: Vec<usize> = picks.iter().copied().filter(|i| !bad_idx.contains(i)).collect();
+    if good_idx.is_empty() {
+        // MNE: _pick_data_channels on an empty selection -> ValueError("No appropriate channels found for the given picks")
+        bail!("No appropriate channels found for the given picks (every EEG channel is bad)");
+    }
     let sub = |i: &usize| {
         let l = pos.loc[*i];
         [l[0] - origin[0], l[1] - origin[1], l[2] - origin[2]]
