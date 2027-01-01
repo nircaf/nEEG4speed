@@ -1,0 +1,1381 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "ram_gib": 16,
+  "os": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "python_packages": "{'mne': '1.13.2', 'yasa': '0.6.5', 'pyprep': '0.9.0', 'autoreject': '0.5.2', 'neurokit2': '0.3.0', 'numpy': '2.1.3', 'scipy': '1.15.3'}",
+  "neeg4speed": "neeg4speed 0.1.0",
+  "neeg4speed_lapack": "numpy/scipy OpenBLAS"
+ },
+ "repeats": 3,
+ "date": "2027-01-01",
+ "workloads": [
+  {
+   "workload": "run",
+   "project": "HMC",
+   "stage": "W",
+   "recordings": 20,
+   "hours": 150.95027777777779,
+   "python": {
+    "wall_s": 364.1568689710002,
+    "cpu_s": 551.2706019999999,
+    "peak_mib": 5818.9453125,
+    "compute_s": 354.79704785346985,
+    "runs": [
+     {
+      "wall_s": 328.44282679499884,
+      "cpu_s": 492.469976,
+      "peak_mib": 5755.32421875,
+      "compute_s": 320.109747171402
+     },
+     {
+      "wall_s": 368.30867331600166,
+      "cpu_s": 557.5170479999999,
+      "peak_mib": 5822.4375,
+      "compute_s": 359.41776609420776
+     },
+     {
+      "wall_s": 364.1568689710002,
+      "cpu_s": 551.2706019999999,
+      "peak_mib": 5818.9453125,
+      "compute_s": 354.79704785346985
+     }
+    ]
+   },
+   "neeg4speed": {
+    "wall_s": 81.15613995499916,
+    "cpu_s": 218.41024099999998,
+    "peak_mib": 2883.09375,
+    "runs": [
+     {
+      "wall_s": 92.2294826920006,
+      "cpu_s": 249.941103,
+      "peak_mib": 2883.09375
+     },
+     {
+      "wall_s": 81.15613995499916,
+      "cpu_s": 218.41024099999998,
+      "peak_mib": 2952.93359375
+     },
+     {
+      "wall_s": 75.00643215799937,
+      "cpu_s": 200.174528,
+      "peak_mib": 2771.5859375
+     }
+    ]
+   },
+   "neeg4speed_exact": {
+    "wall_s": 77.05240763100119,
+    "cpu_s": 229.975577,
+    "peak_mib": 3028.4296875,
+    "runs": [
+     {
+      "wall_s": 77.05240763100119,
+      "cpu_s": 229.975577,
+      "peak_mib": 3028.4296875
+     },
+     {
+      "wall_s": 74.26552344100128,
+      "cpu_s": 223.408904,
+      "peak_mib": 3180.83984375
+     },
+     {
+      "wall_s": 84.36781791199974,
+      "cpu_s": 250.832865,
+      "peak_mib": 2971.80078125
+     }
+    ]
+   },
+   "neeg4speed_1thread": {
+    "wall_s": 186.42485338400002,
+    "cpu_s": 205.033432,
+    "peak_mib": 1931.609375,
+    "runs": [
+     {
+      "wall_s": 182.2900951520005,
+      "cpu_s": 200.92051199999997,
+      "peak_mib": 1928.203125
+     },
+     {
+      "wall_s": 186.42485338400002,
+      "cpu_s": 205.033432,
+      "peak_mib": 1931.609375
+     },
+     {
+      "wall_s": 193.30962937500044,
+      "cpu_s": 211.35402399999998,
+      "peak_mib": 1993.16796875
+     }
+    ]
+   },
+   "neeg4speed_full": {
+    "wall_s": 102.77236314900074,
+    "cpu_s": 253.93797500000002,
+    "peak_mib": 2950.1484375,
+    "runs": [
+     {
+      "wall_s": 108.39078875700034,
+      "cpu_s": 273.329558,
+      "peak_mib": 2950.1484375
+     },
+     {
+      "wall_s": 101.72612779100018,
+      "cpu_s": 253.93797500000002,
+      "peak_mib": 2897.19140625
+     },
+     {
+      "wall_s": 102.77236314900074,
+      "cpu_s": 253.7319,
+      "peak_mib": 3002.8984375
+     }
+    ]
+   },
+   "accuracy": {
+    "checks": [
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC001-001",
+      "n_values": 2457624,
+      "max_rel": 1.3643648535462818e-18,
+      "max_abs_v": 3.3881317890172014e-21,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC009-001",
+      "n_values": 2457624,
+      "max_rel": 0.01284313633878814,
+      "max_abs_v": 3.687236247094003e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC017-001",
+      "n_values": 2457624,
+      "max_rel": 1.7653692825475248e-07,
+      "max_abs_v": 4.4859160257310255e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC025-001",
+      "n_values": 2457624,
+      "max_rel": 5.066373561612888e-06,
+      "max_abs_v": 1.0828394395692549e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC033-001",
+      "n_values": 2457624,
+      "max_rel": 9.980109989325118e-07,
+      "max_abs_v": 1.0493929055808084e-09,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC041-001",
+      "n_values": 2457624,
+      "max_rel": 3.6915690479229357e-05,
+      "max_abs_v": 1.0720545726345838e-07,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC049-001",
+      "n_values": 2457624,
+      "max_rel": 6.1026394866692676e-05,
+      "max_abs_v": 1.5658372184814514e-07,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC057-001",
+      "n_values": 2457624,
+      "max_rel": 0.00011646763513442313,
+      "max_abs_v": 8.480129704362258e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC065-001",
+      "n_values": 2457624,
+      "max_rel": 0.019012498398165982,
+      "max_abs_v": 5.326595123993084e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC073-001",
+      "n_values": 2457624,
+      "max_rel": 0.02113296199089748,
+      "max_abs_v": 3.254638291459661e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC081-001",
+      "n_values": 2457624,
+      "max_rel": 3.660530494403854e-08,
+      "max_abs_v": 1.0568796098926984e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC089-001",
+      "n_values": 2457624,
+      "max_rel": 1.8951163380511011e-06,
+      "max_abs_v": 4.6199569678434535e-09,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC097-001",
+      "n_values": 2457624,
+      "max_rel": 5.683547235135195e-08,
+      "max_abs_v": 7.498349964646834e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC105-001",
+      "n_values": 2334744,
+      "max_rel": 6.612556392680062e-06,
+      "max_abs_v": 1.4316346237822094e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC113-001",
+      "n_values": 2457624,
+      "max_rel": 2.8020321707423217e-07,
+      "max_abs_v": 7.120939067440914e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC121-001",
+      "n_values": 2457624,
+      "max_rel": 8.702001002824305e-19,
+      "max_abs_v": 2.541098841762901e-21,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC129-001",
+      "n_values": 2457624,
+      "max_rel": 9.405659314559944e-08,
+      "max_abs_v": 2.643163388639642e-10,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC137-001",
+      "n_values": 2457624,
+      "max_rel": 3.6955769239534445e-06,
+      "max_abs_v": 7.676099525979174e-09,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC145-001",
+      "n_values": 2457624,
+      "max_rel": 5.9382129158320495e-05,
+      "max_abs_v": 1.7340366728166418e-07,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC151-001",
+      "n_values": 2457624,
+      "max_rel": 0.01831680234654011,
+      "max_abs_v": 3.1663975979944586e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC009-001",
+      "n_values": 1080,
+      "max_rel": 9.278964014335702e-05,
+      "max_abs_v": 7.825309355484041e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC009-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC009-001",
+      "n_values": 1432,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC017-001",
+      "n_values": 1080,
+      "max_rel": 2.779276787076342e-10,
+      "max_abs_v": 9.273570522609703e-14,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC017-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC017-001",
+      "n_values": 1397,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC033-001",
+      "n_values": 1080,
+      "max_rel": 1.2083761117800955e-09,
+      "max_abs_v": 4.0829005166242795e-13,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC033-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC033-001",
+      "n_values": 1452,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC041-001",
+      "n_values": 1080,
+      "max_rel": 8.77492906776519e-08,
+      "max_abs_v": 2.985831884109029e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC041-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC041-001",
+      "n_values": 1459,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC057-001",
+      "n_values": 1080,
+      "max_rel": 4.108570489934426e-08,
+      "max_abs_v": 1.354290203063331e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC057-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC057-001",
+      "n_values": 1005,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC073-001",
+      "n_values": 1080,
+      "max_rel": 0.0013824178516559133,
+      "max_abs_v": 2.3953207183560136e-07,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC073-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC073-001",
+      "n_values": 670,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC081-001",
+      "n_values": 1080,
+      "max_rel": 3.635841506745382e-11,
+      "max_abs_v": 6.95426326247211e-14,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC081-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC081-001",
+      "n_values": 1347,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC089-001",
+      "n_values": 1080,
+      "max_rel": 1.7721584625929424e-09,
+      "max_abs_v": 4.655430271374357e-13,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC089-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC089-001",
+      "n_values": 1309,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC097-001",
+      "n_values": 1080,
+      "max_rel": 9.222020271184774e-11,
+      "max_abs_v": 2.3742814017447148e-14,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC097-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC097-001",
+      "n_values": 1350,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC105-001",
+      "n_values": 1080,
+      "max_rel": 7.437208224545586e-09,
+      "max_abs_v": 9.787845468571389e-12,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC105-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC105-001",
+      "n_values": 1751,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC113-001",
+      "n_values": 1080,
+      "max_rel": 3.290662753426223e-08,
+      "max_abs_v": 1.938211965145496e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC113-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC113-001",
+      "n_values": 1625,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC121-001",
+      "n_values": 1080,
+      "max_rel": 3.383373815678777e-19,
+      "max_abs_v": 3.1763735522036263e-22,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC121-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC121-001",
+      "n_values": 1407,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC129-001",
+      "n_values": 1080,
+      "max_rel": 2.8858206830022006e-10,
+      "max_abs_v": 7.98100276084404e-14,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC129-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC129-001",
+      "n_values": 1469,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC137-001",
+      "n_values": 1080,
+      "max_rel": 4.4630926005672395e-08,
+      "max_abs_v": 5.1625925700783796e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC137-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC137-001",
+      "n_values": 1493,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC145-001",
+      "n_values": 1080,
+      "max_rel": 3.882561938096588e-08,
+      "max_abs_v": 1.181172865169171e-11,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC145-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC145-001",
+      "n_values": 377,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC151-001",
+      "n_values": 1080,
+      "max_rel": 0.00014253122097500717,
+      "max_abs_v": 9.72259847029011e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC151-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC151-001",
+      "n_values": 1413,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 68,
+     "worst_max_rel": 0.02113296199089748,
+     "all_discrete_equal": true,
+     "values_compared": 49070700
+    }
+   },
+   "accuracy_exact": {
+    "checks": [
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC001-001",
+      "n_values": 2457624,
+      "max_rel": 1.3643648535462818e-18,
+      "max_abs_v": 3.3881317890172014e-21,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC009-001",
+      "n_values": 2457624,
+      "max_rel": 0.01284313633878814,
+      "max_abs_v": 3.687236247094003e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC017-001",
+      "n_values": 2457624,
+      "max_rel": 2.56536868220356e-15,
+      "max_abs_v": 6.5187655620690954e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC025-001",
+      "n_values": 2457624,
+      "max_rel": 1.6327912442627874e-15,
+      "max_abs_v": 3.4897757426877174e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC033-001",
+      "n_values": 2457624,
+      "max_rel": 2.4199000896044893e-15,
+      "max_abs_v": 2.5444869735519182e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC041-001",
+      "n_values": 2457624,
+      "max_rel": 2.242372613143919e-15,
+      "max_abs_v": 6.511989298491061e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC049-001",
+      "n_values": 2457624,
+      "max_rel": 1.362734011478141e-14,
+      "max_abs_v": 3.496552006265752e-17,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC057-001",
+      "n_values": 2457624,
+      "max_rel": 2.7873395659947967e-15,
+      "max_abs_v": 2.0294909416213036e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC065-001",
+      "n_values": 2457624,
+      "max_rel": 0.019012498419811816,
+      "max_abs_v": 5.326595130057441e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC073-001",
+      "n_values": 2457624,
+      "max_rel": 0.02113296199089748,
+      "max_abs_v": 3.254638291459661e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC081-001",
+      "n_values": 2457624,
+      "max_rel": 5.667949021676739e-16,
+      "max_abs_v": 1.6364676540953083e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC089-001",
+      "n_values": 2457624,
+      "max_rel": 1.7053078959348695e-15,
+      "max_abs_v": 4.157237705124106e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC097-001",
+      "n_values": 2457624,
+      "max_rel": 4.969297890889584e-16,
+      "max_abs_v": 6.556035011748285e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC105-001",
+      "n_values": 2334744,
+      "max_rel": 9.741746994980846e-16,
+      "max_abs_v": 2.109112038663208e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC113-001",
+      "n_values": 2457624,
+      "max_rel": 1.4345259662289345e-15,
+      "max_abs_v": 3.645629804982509e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC121-001",
+      "n_values": 2457624,
+      "max_rel": 8.702001002824305e-19,
+      "max_abs_v": 2.541098841762901e-21,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC129-001",
+      "n_values": 2457624,
+      "max_rel": 1.9652288593050613e-15,
+      "max_abs_v": 5.522654816098038e-18,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC137-001",
+      "n_values": 2457624,
+      "max_rel": 2.1653917318943873e-16,
+      "max_abs_v": 4.497744949920335e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC145-001",
+      "n_values": 2457624,
+      "max_rel": 2.4481624777704015e-16,
+      "max_abs_v": 7.148958074826295e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "cleaned EEG segment",
+      "subject": "HMC151-001",
+      "n_values": 2457624,
+      "max_rel": 0.01831680234654011,
+      "max_abs_v": 3.1663975979944586e-05,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC009-001",
+      "n_values": 1080,
+      "max_rel": 9.278964014335702e-05,
+      "max_abs_v": 7.825309355484041e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC009-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC009-001",
+      "n_values": 1432,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC017-001",
+      "n_values": 1080,
+      "max_rel": 3.93157390678092e-16,
+      "max_abs_v": 1.3118422770600977e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC017-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC017-001",
+      "n_values": 1397,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC033-001",
+      "n_values": 1080,
+      "max_rel": 2.293795681022668e-16,
+      "max_abs_v": 7.750351467376848e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC033-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC033-001",
+      "n_values": 1452,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC041-001",
+      "n_values": 1080,
+      "max_rel": 2.2372652141634188e-15,
+      "max_abs_v": 7.612708613448024e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC041-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC041-001",
+      "n_values": 1459,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC057-001",
+      "n_values": 1080,
+      "max_rel": 1.0680239012569609e-16,
+      "max_abs_v": 3.520480687025686e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC057-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC057-001",
+      "n_values": 1005,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC073-001",
+      "n_values": 1080,
+      "max_rel": 0.0013824178516559133,
+      "max_abs_v": 2.3953207183560136e-07,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC073-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC073-001",
+      "n_values": 670,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC081-001",
+      "n_values": 1080,
+      "max_rel": 1.9748227157565144e-17,
+      "max_abs_v": 3.7772375491621456e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC081-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC081-001",
+      "n_values": 1347,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC089-001",
+      "n_values": 1080,
+      "max_rel": 3.034925393861183e-16,
+      "max_abs_v": 7.972697616031102e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC089-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC089-001",
+      "n_values": 1309,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC097-001",
+      "n_values": 1080,
+      "max_rel": 3.092587805282232e-16,
+      "max_abs_v": 7.962109704190423e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC097-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC097-001",
+      "n_values": 1350,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC105-001",
+      "n_values": 1080,
+      "max_rel": 9.440961950241041e-17,
+      "max_abs_v": 1.2424914545036518e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC105-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC105-001",
+      "n_values": 1751,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC113-001",
+      "n_values": 1080,
+      "max_rel": 2.7934662985642816e-16,
+      "max_abs_v": 1.6453615000414784e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC113-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC113-001",
+      "n_values": 1625,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC121-001",
+      "n_values": 1080,
+      "max_rel": 3.383373815678777e-19,
+      "max_abs_v": 3.1763735522036263e-22,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC121-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC121-001",
+      "n_values": 1407,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC129-001",
+      "n_values": 1080,
+      "max_rel": 1.4331776758358835e-15,
+      "max_abs_v": 3.9635847975580916e-19,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC129-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC129-001",
+      "n_values": 1469,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC137-001",
+      "n_values": 1080,
+      "max_rel": 7.050340129924456e-17,
+      "max_abs_v": 8.15533909528281e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC137-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC137-001",
+      "n_values": 1493,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC145-001",
+      "n_values": 1080,
+      "max_rel": 2.420540659106639e-16,
+      "max_abs_v": 7.363892685192074e-20,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC145-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC145-001",
+      "n_values": 377,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "HEP waveform",
+      "subject": "HMC151-001",
+      "n_values": 1080,
+      "max_rel": 0.00014253122097500717,
+      "max_abs_v": 9.72259847029011e-08,
+      "bit_identical": false,
+      "discrete_equal": true
+     },
+     {
+      "output": "ECG-locked average",
+      "subject": "HMC151-001",
+      "n_values": 179,
+      "max_rel": 0.0,
+      "max_abs_v": 0.0,
+      "bit_identical": true,
+      "discrete_equal": true
+     },
+     {
+      "output": "R-peaks",
+      "subject": "HMC151-001",
+      "n_values": 1413,
+      "max_rel": 0.0,
+      "max_abs_v": null,
+      "bit_identical": true,
+      "discrete_equal": true
+     }
+    ],
+    "summary": {
+     "n_checks": 68,
+     "worst_max_rel": 0.02113296199089748,
+     "all_discrete_equal": true,
+     "values_compared": 49070700
+    }
+   }
+  }
+ ]
+}
