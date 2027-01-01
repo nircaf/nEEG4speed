@@ -89,6 +89,8 @@ def fresh(d):
 
 def rel(a, b):
     a, b = np.asarray(a, float), np.asarray(b, float)
+    if a.size == 0 or b.size == 0:  # an output both sides left empty (e.g. no HEP for that subject)
+        return 0.0 if a.size == b.size else None
     den = np.nanmax(np.abs(b))
     return float(np.nanmax(np.abs(a - b)) / den) if den > 0 else float(np.nanmax(np.abs(a - b)))
 
@@ -195,10 +197,10 @@ def compare_stage(rust, pyw, project, stage):
         rp = df[df.kind == "rpeak"]["sample"].to_numpy(); prp = np.load(dump / f"rpeaks_{pid_py}.npy")
         flipped = sorted(set(hep[hep.flipped].channel))
         checks.append({"output": "HEP waveform", "subject": pid, "n_values": int(P.size), "max_rel": rel(R, P),
-                       "max_abs_v": float(np.nanmax(np.abs(R - P))), "bit_identical": bool(np.array_equal(R, P, equal_nan=True)),
+                       "max_abs_v": float(np.nanmax(np.abs(R - P))) if P.size and R.shape == P.shape else None, "bit_identical": bool(np.array_equal(R, P, equal_nan=True)),
                        "discrete_equal": chans == info["ch_names"] and flipped == sorted(info["flipped"])})
         checks.append({"output": "ECG-locked average", "subject": pid, "n_values": int(pecg.size), "max_rel": rel(ecg, pecg),
-                       "max_abs_v": float(np.nanmax(np.abs(ecg - pecg))), "bit_identical": bool(np.array_equal(ecg, pecg, equal_nan=True)),
+                       "max_abs_v": float(np.nanmax(np.abs(ecg - pecg))) if pecg.size and ecg.shape == pecg.shape else None, "bit_identical": bool(np.array_equal(ecg, pecg, equal_nan=True)),
                        "discrete_equal": True})
         checks.append({"output": "R-peaks", "subject": pid, "n_values": int(prp.size), "max_rel": 0.0 if np.array_equal(rp, prp) else None,
                        "max_abs_v": None, "bit_identical": bool(np.array_equal(rp, prp)), "discrete_equal": bool(np.array_equal(rp, prp))})
