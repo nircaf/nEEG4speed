@@ -1,0 +1,199 @@
+nEEG4speed: TESTING AND RESULTS
+===============================
+
+nEEG4speed is a Rust rewrite of a Python EEG/PSG research pipeline built on MNE, YASA, PyPREP, AutoReject and
+NeuroKit2. It reads EDF/BrainVision/text recordings, stages sleep, cleans the EEG, computes heartbeat-evoked
+potentials (HEP) and extracts about 500 features, and writes Parquet/CSV tables, figures and a dashboard.
+The goal is the same numbers as the Python pipeline, in less time and memory. This file describes how that was
+tested and what the tests showed.
+
+Repository: github.com/nircaf/nEEG4speed
+Raw results: bench/hmc/light.json, bench/hmc/wake.json, bench/hmc/rec.json, bench/siena/wake.json
+Detailed notes: VALIDATION.md, bench/hmc/README.md
+
+
+1. HOW IT WAS TESTED
+--------------------
+
+1.1 Head-to-head benchmark (bench/benchmark.py)
+    The same recordings go through the original Python pipeline and through nEEG4speed, on the same machine,
+    one after the other. For each program the script records:
+      - wall time (how long you wait),
+      - CPU time (total processor work over all cores),
+      - peak memory (largest resident memory at any moment),
+    and then compares every output value:
+      - the cleaned EEG segment (every channel, every sample),
+      - the R-peaks found in the ECG (exact sample positions),
+      - the ECG-locked average,
+      - the HEP waveform per channel,
+      - for whole nights: every feature of every one-hour chunk,
+      - "discrete" outputs: line frequency, channel names and types, bad channels, staging electrode, selected
+        segment, flipped channels. These must match exactly, not approximately.
+    Accuracy is reported as the worst relative difference over all values of a recording.
+
+1.2 nEEG4speed modes that were timed
+      default      the fast mode: EEG channels not used for sleep staging are processed only around the
+                   selected segment (results match --exact to about 1e-7)
+      --exact      processes every channel over the whole recording, exactly as Python does
+      1 thread     the default mode restricted to one CPU core
+      full         the default mode with every output (features, figures, dashboard) switched on
+
+1.3 Step-by-step checks (src/bin/*_check.rs, validation/)
+    Besides the end-to-end benchmark, each ported stage has its own checker that feeds Python's intermediate
+    results into the Rust code and compares the output: filtering and resampling, YASA staging features and
+    predictions, fix_bad_eeg_channels, every PyPREP NoisyChannels call, the PREP line-noise removal, AutoReject
+    thresholds and rejected epochs, interpolation, HEP and the feature tables. When the end-to-end results
+    differ, these checkers pin down the exact step where the difference appears.
+
+1.4 Machine and software
+    Intel Xeon 2.1 GHz, 4 CPU cores, 16 GiB RAM.
+    Python side: mne 1.13.2, yasa 0.6.5, pyprep 0.9.0, autoreject 0.5.2, neurokit2 0.3.0, numpy 2.1.3,
+    scipy 1.15.3. PyPREP's random RANSAC step is seeded the same way on both sides so runs are repeatable.
+    Timings are the median of 3 runs unless stated otherwise.
+
+1.5 Data (all public, PhysioNet)
+    HMC sleep-staging PSG: full overnight recordings, 256 Hz, 4 EEG channels (F4, C4, O2, C3) plus EOG, EMG
+    and ECG. 20 nights, 151 hours.
+    Siena Scalp EEG: clinical EEG, 512 Hz, 27 EEG channels with positions plus ECG. The 6 recordings that have
+    an ECG channel, 15 hours. Only the channel labels in the EDF headers were rewritten (for example
+    "EEG Fc1" -> "FC1", "EKG EKG" -> "ECG"); the signals are untouched.
+
+
+2. SPEED, CPU AND MEMORY
+------------------------
+
+Workload                                 Data             Python     nEEG4speed   Speed-up  CPU saved  Memory
+---------------------------------------  ---------------  ---------  -----------  --------  ---------  ------------------
+HMC light-sleep HEP                      20 nights, 151 h  358.6 s     100.6 s      3.6x      2.0x      5.6 -> 2.7 GiB (2.0x)
+HMC wake HEP                             20 nights, 151 h  364.2 s      81.2 s      4.5x      2.5x      5.7 -> 2.8 GiB (2.0x)
+HMC whole-night cleaning + features *    10 nights,  73 h 2608.6 s     404.9 s      6.4x      3.9x      2.0 -> 1.2 GiB (1.7x)
+Siena wake HEP, 27 EEG channels          6 recs,     15 h  582.6 s      75.4 s      7.7x      4.0x      9.7 -> 2.8 GiB (3.4x)
+
+* one run, 10 of the 20 nights: the Python reference saves every cleaned hour to disk (about 12 GB for 20
+  nights), which did not fit the benchmark machine.
+
+On one CPU core nEEG4speed is still faster than Python:
+    HMC light sleep   202.2 s  (1.8x faster than Python)
+    HMC wake          186.4 s  (2.0x)
+    HMC whole nights  584.7 s  (4.5x)
+    Siena, 27 ch      189.2 s  (3.1x)
+
+--exact (bit-for-bit mode) timings: HMC light 113.6 s, HMC wake 77.1 s, Siena 131.1 s.
+
+Time per stage, one HMC night (HMC049), Python vs nEEG4speed on 1 core / 4 cores:
+    read, filter, resample      3.1 s    2.2 s / 1.0 s
+    sleep staging               5.2 s    4.1 s / 1.9 s   (after the later staging speed-up: 2.5 s / 1.1-1.5 s)
+    cleaning                    2.9 s    1.3 s / 0.6 s
+    HEP                         0.42 s   0.11 s / 0.11 s
+The HMC benchmark tables above were measured before the staging speed-up, so current HMC times are lower.
+
+Cleaning one 27-channel Siena recording (PN06-1): Python 45.1 s, nEEG4speed 8.5 s (5.3x), single run.
+
+Why the gain grows with channel count: cleaning (bad-channel search, RANSAC, interpolation, AutoReject) does
+work per channel and nEEG4speed runs it on every core, while sleep staging reads only C3, C4 and Cz whatever
+the channel count. With 4 EEG channels staging dominates and the gain is about 4x; with 27 channels cleaning
+dominates and the gain is 7.7x. Python's memory also grows with channels (5.7 -> 9.7 GiB) while nEEG4speed's
+stays at about 2.8 GiB.
+
+Extrapolation (not measured): at the measured Siena rate, 500 such recordings take about 13.5 h in Python and
+1.7 h in nEEG4speed. The test machine has 4 cores; a 16-core workstation should widen the gap, but that has
+not been measured.
+
+
+3. ACCURACY
+-----------
+
+Values compared with Python: about 49 million per HMC HEP workload, 77 million for Siena, plus 6,319 feature
+values over 78 one-hour chunks for the whole nights.
+
+3.1 Siena, 27 EEG channels (6 recordings)
+    --exact:  every recording matches Python within 1.6e-13 (about 12-13 significant digits).
+              All discrete outputs identical.
+    default:  within 0.68 %; all discrete outputs identical.
+    Cleaning on PN06-1 checked step by step: same bad channels (Cz, FC2, Fp1), same PyPREP interpolated
+    channels, cleaned output within 3e-16.
+
+3.2 HMC light sleep (20 nights)
+    --exact:  every night within 4e-14.
+    default:  within 0.17 %.
+    On 2 nights every EEG channel was flagged bad; Python then returns all-zero EEG (see 4.3), and nEEG4speed
+    does the same. Their cleaned EEG, R-peaks and ECG average are bit-identical; the HEP check reports a
+    bookkeeping mismatch over an empty HEP with no values to compare.
+
+3.3 HMC wake (20 nights)
+    16 nights match within 1.4e-14 (--exact).
+    4 nights (HMC009, HMC065, HMC073, HMC151) differ by 1.3-2.1 % in the cleaned segment and up to 0.14 % in
+    the HEP. The cause is a rounding tie inside PyPREP (see 4.1): on HMC065, scaling the input by
+    1 + 1e-12 changes Python's own output by 1.9012 %, exactly as much as it differs from nEEG4speed.
+
+3.4 HMC whole nights, hour by hour (10 nights, 78 one-hour chunks)
+    59 of 78 hours agree within 6.5e-8 (median 6e-12).
+    The other 19 were traced one by one:
+      8 hours: PyPREP high-frequency-noise ties (4.1). Adding noise of 1e-13 to the input makes Python's own
+               decision change (the flag disappears on HMC025 h5, HMC057 h6 and h7).
+      8 hours: three of four channels rebuilt from the fourth, then AutoReject ties (4.2). Thresholds agree to
+               4-6e-16; one epoch's peak-to-peak equals its threshold to 4e-16.
+      3 hours: cleaned data agree to 2e-13 but one feature differs. On HMC073 h1 Python computes 0/0 = NaN on an
+               exactly constant window (4.4). Run on Python's own cleaned data, nEEG4speed's features are
+               bit-identical, NaN included.
+
+
+4. WHY SOME RESULTS CANNOT BE BIT-IDENTICAL
+--------------------------------------------
+
+4.1 PyPREP's high-frequency-noise z-score on low-passed PSG. HMC recordings have almost no power above
+    50 Hz, so the "noisiness" of the few EEG channels agrees to 13 digits and the spread between channels is
+    rounding noise. Whether a channel is flagged bad is then decided by the last bits of a filter sum, in
+    Python too. nEEG4speed treats a spread below 1e-9 of the median as "no outlier".
+
+4.2 Three of four EEG channels rebuilt from the fourth. All four channels become near-copies, so AutoReject's
+    epoch peak-to-peak values tie with its thresholds at the last bit. Such a recording has effectively one EEG
+    channel and should be treated as failed cleaning.
+
+4.3 Every EEG channel flagged bad. MNE returns zeros without an error and the pipeline continues. Both sides
+    do this; it is the reference pipeline's behaviour, not a usable result.
+
+4.4 Exactly constant windows in the feature step: 0/0 = NaN in Python, a finite value in nEEG4speed whose
+    cleaned data vary in the 16th digit.
+
+4.5 Smaller sources, all near 1e-15: numpy/BLAS/LAPACK rounding, CPU-specific numpy kernels, AutoReject's
+    nearly singular Gaussian-process step, and R-peaks on clipped ECG beats. Setting NEEG4SPEED_NUMPY_OPENBLAS
+    and NEEG4SPEED_SCIPY_OPENBLAS makes nEEG4speed use the same LAPACK as numpy and scipy; the benchmark does
+    this.
+
+
+5. BUGS FOUND BY TESTING ON REAL DATA (all fixed)
+--------------------------------------------------
+
+- A crash, a numerically unstable check and an R-peak tie-break, found on the HMC nights; synthetic files had
+  never triggered them (details in VALIDATION.md).
+- ICLabel matched no label names with --ica, so it removed no components; reported by a tester and fixed.
+- A hang on recordings whose electrode labels miss the standard montage (for example "Fc1" instead of
+  "FC1"): the channels get no position, and the linear-algebra library looped forever on the resulting NaN
+  values. Python raises "array must not contain infs or NaNs" at that point and skips the interpolation.
+  nEEG4speed now does exactly the same, and its pinv/lstsq can no longer loop on non-finite input. Found on
+  the Siena recordings.
+- The check tool clean_check now uses the reference channel-name rules, as the benchmark does, so its
+  comparisons are like for like.
+After these fixes the unit tests pass (30 of 30) and --exact output is unchanged.
+
+
+6. SUMMARY
+----------
+
+- 3.6-7.7x faster than the Python stack on 4 cores, and 1.8-4.5x faster even on a single core.
+- 2.0-4.0x less CPU time and 1.7-3.4x less memory.
+- The gain grows with the number of EEG channels: 4.5x with 4 channels, 7.7x with 27.
+- --exact matches Python to 12-14 significant digits wherever Python's own answer is reproducible.
+- Every remaining difference was traced to a tie that the Python pipeline itself resolves by rounding:
+  nudging the input by 1e-12 or 1e-13 changes Python's own result by the same amount.
+
+
+7. REPRODUCE
+------------
+
+    NEEG4SPEED_PY_REFERENCE=/path/to/python/reference \
+      python bench/benchmark.py --work W --run HMC:light_sleep --repeats 3
+    NEEG4SPEED_PY_REFERENCE=... python bench/benchmark.py --work W --run HMC:W --repeats 3
+    NEEG4SPEED_PY_REFERENCE=... python bench/benchmark.py --work W --recordings HMC10 --repeats 1
+    NEEG4SPEED_PY_REFERENCE=... python bench/benchmark.py --work W --run SIENA:W --repeats 3
