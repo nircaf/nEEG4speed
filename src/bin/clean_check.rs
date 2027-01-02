@@ -124,6 +124,8 @@ fn main() -> anyhow::Result<()> {
         }
         i += 1;
     }
+    // compared against the Python reference: its exact channel rules
+    neeg4speed::channels::set_extended_channel_names(false);
     let meta = load_json(&dump.join("input.json"));
     let data = npy::read_2d(&dump.join("input.npy"))?;
     let raw = Raw {
@@ -167,7 +169,16 @@ fn main() -> anyhow::Result<()> {
     if dump.join("fixbad_in.npy").exists() && !rep.fixbad_in.is_empty() {
         let py = npy::read_2d(&dump.join("fixbad_in.npy"))?;
         let (a, r, _) = cmp_rows(&rep.fixbad_in, &py);
-        report.insert("fixbad_in".into(), json!({"max_abs": a, "max_rel": r}));
+        if let Ok(p) = std::env::var("CLEAN_CHECK_DUMP_FIXBAD_IN") {
+            npy::write_2d(Path::new(&p), &rep.fixbad_in)?;
+        }
+        let per_row: Vec<f64> = rep
+            .fixbad_in
+            .iter()
+            .zip(py.iter())
+            .map(|(x, y)| x.iter().zip(y.iter()).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max))
+            .collect();
+        report.insert("fixbad_in".into(), json!({"max_abs": a, "max_rel": r, "max_abs_per_row": per_row}));
     }
     // ---- noisy channels calls: 0 = fix_bad, then PREP calls
     let mut rs_calls = vec![];

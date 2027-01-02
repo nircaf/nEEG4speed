@@ -7,7 +7,7 @@
 //! Python exactly whenever Python's RNG is in the same state (e.g. `np.random.seed(seed)` /
 //! `RandomState(seed)` before `find_all_bads`).
 
-use super::interp::make_interpolation_matrix;
+use super::interp::try_make_interpolation_matrix;
 use super::np::{corr_pair, median_inplace, round_half_even};
 use super::rng::RandomState;
 use anyhow::{bail, Result};
@@ -64,9 +64,9 @@ pub fn find_bad_by_ransac(
         .par_iter()
         .map(|s| {
             let sub: Vec<[f64; 3]> = s.iter().map(|&k| pos_good[k]).collect();
-            make_interpolation_matrix(&sub, &pos_good)
+            try_make_interpolation_matrix(&sub, &pos_good)
         })
-        .collect();
+        .collect::<Result<_>>()?;
     let corr_frames = corr_window_secs * sample_rate;
     let signal_frames = data[0].len() as f64;
     let win_count = {

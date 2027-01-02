@@ -11,7 +11,29 @@ fn to_dm(a: &Mat) -> DMatrix<f64> {
 }
 
 /// `scipy.linalg.pinv(a)` (atol=0, rtol=max(M, N) * eps; singular values > rtol * s_max kept).
+/// `np.linalg.pinv` that fails like numpy (`ValueError: array must not contain infs or NaNs`) on a non-finite matrix.
+/// nalgebra's SVD never returns on NaN or inf input, so the check must come first.
+pub fn try_pinv(a: &Mat) -> anyhow::Result<Mat> {
+    if !all_finite(a) {
+        anyhow::bail!("array must not contain infs or NaNs");
+    }
+    Ok(pinv_finite(a))
+}
+
+fn all_finite(a: &Mat) -> bool {
+    a.iter().all(|r| r.iter().all(|v| v.is_finite()))
+}
+
+/// `np.linalg.pinv`. A non-finite matrix gives an all-NaN result instead of hanging in the SVD.
 pub fn pinv(a: &Mat) -> Mat {
+    if !all_finite(a) {
+        let (m, n) = (a.len(), a.first().map_or(0, |r| r.len()));
+        return vec![vec![f64::NAN; m]; n];
+    }
+    pinv_finite(a)
+}
+
+fn pinv_finite(a: &Mat) -> Mat {
     let d = to_dm(a);
     let (m, n) = (d.nrows(), d.ncols());
     let svd = d.svd(true, true);
@@ -43,6 +65,10 @@ pub fn pinv(a: &Mat) -> Mat {
 
 /// `np.linalg.lstsq(a, b, rcond)` minimum-norm least squares via SVD.
 pub fn lstsq(a: &Mat, b: &[f64], rcond: f64) -> Vec<f64> {
+    if !all_finite(a) || !b.iter().all(|v| v.is_finite()) {
+        // numpy raises here; nalgebra's SVD would never return
+        return vec![f64::NAN; a.first().map_or(0, |r| r.len())];
+    }
     let d = to_dm(a);
     let svd = d.svd(true, true);
     let s = &svd.singular_values;

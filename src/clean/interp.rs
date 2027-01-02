@@ -1,6 +1,6 @@
 //! MNE spherical-spline EEG interpolation (`mne.channels.interpolation`).
 
-use super::linalg::{pinv, Mat};
+use super::linalg::{try_pinv, Mat};
 use super::montage::{fit_sphere_to_headshape, ChanPos};
 use anyhow::{bail, Result};
 use once_cell::sync::Lazy;
@@ -62,6 +62,11 @@ fn dot3(a: &[f64; 3], b: &[f64; 3]) -> f64 {
 
 /// `_make_interpolation_matrix(pos_from, pos_to, alpha=1e-5)` -> (n_to x n_from).
 pub fn make_interpolation_matrix(pos_from: &[[f64; 3]], pos_to: &[[f64; 3]]) -> Mat {
+    try_make_interpolation_matrix(pos_from, pos_to).unwrap_or_else(|_| vec![vec![f64::NAN; pos_from.len()]; pos_to.len()])
+}
+
+/// As `make_interpolation_matrix`, failing like the reference (`array must not contain infs or NaNs`) when a position is not finite.
+pub fn try_make_interpolation_matrix(pos_from: &[[f64; 3]], pos_to: &[[f64; 3]]) -> Result<Mat> {
     let pf = normalize(pos_from);
     let pt = normalize(pos_to);
     let nf = pf.len();
@@ -74,8 +79,8 @@ pub fn make_interpolation_matrix(pos_from: &[[f64; 3]], pos_to: &[[f64; 3]]) -> 
         c[i][nf] = 1.0;
         c[nf][i] = 1.0;
     }
-    let cinv = pinv(&c);
-    pt.iter()
+    let cinv = try_pinv(&c)?;
+    Ok(pt.iter()
         .map(|p| {
             let row: Vec<f64> = pf.iter().map(|q| calc_g(dot3(p, q))).chain(std::iter::once(1.0)).collect();
             (0..nf)
@@ -88,7 +93,7 @@ pub fn make_interpolation_matrix(pos_from: &[[f64; 3]], pos_to: &[[f64; 3]]) -> 
                 })
                 .collect()
         })
-        .collect()
+        .collect())
 }
 
 /// out = W @ data[goods] written into data[bads].
@@ -156,7 +161,7 @@ pub fn interpolate_bads_raw(
     };
     let pg: Vec<[f64; 3]> = good_idx.iter().map(sub).collect();
     let pb: Vec<[f64; 3]> = bad_idx.iter().map(sub).collect();
-    let w = make_interpolation_matrix(&pg, &pb);
+    let w = try_make_interpolation_matrix(&pg, &pb)?;
     apply_interp(data, &w, &good_idx, &bad_idx);
     Ok(true)
 }
